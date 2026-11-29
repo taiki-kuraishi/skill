@@ -258,3 +258,7 @@ oxfmt で表せる規約は無い。endpoint・package・画面ごとのフェ�
 ### kstack-gcloud
 
 設定は作らない。規約の一覧は `@taiki-kuraishi/oxlint-config` の README の kstack-gcloud の節と同じ。oxfmt は TOML の値やタスクの中身を書き換えず、認証の分け方と login の実行場所を扱えない。
+
+### kstack-autonomy
+
+設定は作らない。規約の一覧は `@taiki-kuraishi/oxlint-config` の README の kstack-autonomy の節と同じ。全規約が agent の作業手順と repo の文書の中身で、整形の選択肢に無い。
