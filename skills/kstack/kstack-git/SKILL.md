@@ -1,6 +1,6 @@
 ---
 name: kstack-git
-description: Git の規約。.gitignore など git の設定ファイルを書く・修正する・レビューするときと、commit・push・PR 作成・PR の merge を行うときに使う。.gitignore を repo root に 1 つだけ置き、サブディレクトリの除外パターンも root の .gitignore に書くこと、その場の検証だけに使った script・診断 SQL を README への貼り付けも含め commit・push に残さないこと、commit message（英語 1 行・prefix・gitmoji）と stage する範囲、push した commit の CI を完了まで監視して結果を報告すること、PR の branch・title・body・draft・assignee、merge は user の明示の指示を待ち CI と approve を確かめてから行うことを扱う。Terraform・Node.js などの stack や package を足して除外したいファイル（.terraform/、state、build 成果物、node_modules など）が増えたとき、サブディレクトリに .gitignore を作りたくなったとき、ツールが .gitignore を生成したとき、検証用の script・診断 SQL を残すか判断するとき、変更を commit・push するとき、PR を作成するとき、PR を merge するか迷ったとき・merge を指示されたとき、開発フローのフェーズ承認後に commit するとき、レビュー指摘への対応でも発火させる。
+description: Git の規約。.gitignore など git の設定ファイルを書く・修正する・レビューするときと、commit・push・PR 作成・PR の merge を行うときに使う。.gitignore を repo root に 1 つだけ置き、サブディレクトリの除外パターンも root の .gitignore に書くこと、その場の検証だけに使った script・診断 SQL を README への貼り付けも含め commit・push に残さないこと、commit message（英語 1 行・prefix・gitmoji）と stage する範囲、push した commit の CI を完了まで監視して結果を報告すること、PR の branch・title・body・draft・assignee、merge は user の明示の指示を待つこと（repo の `.agents/autonomy/<対象>.md` の範囲にある変更は `kstack-autonomy` の「merge の前」を終えてから行い、CI と approve を確かめる）を扱う。Terraform・Node.js などの stack や package を足して除外したいファイル（.terraform/、state、build 成果物、node_modules など）が増えたとき、サブディレクトリに .gitignore を作りたくなったとき、ツールが .gitignore を生成したとき、検証用の script・診断 SQL を残すか判断するとき、変更を commit・push するとき、PR を作成するとき、repo の `.agents/autonomy/` の範囲で merge してよいかを決めるとき、PR を merge するか迷ったとき・merge を指示されたとき、開発フローのフェーズ承認後に commit するとき、レビュー指摘への対応でも発火させる。
 ---
 
 # kstack-git
@@ -80,7 +80,7 @@ Good: push した SHA の CI を完了まで監視し、成功・失敗と実行
 
 ## PR を merge する
 
-PR を作った後は merge しない。merge するかどうかとそのタイミングは user に聞き、明示の指示があってから行う（root の配下の子は、user の指示を root から受け取ったときだけ行う）。
+PR を作った後は merge しない。merge するかどうかとそのタイミングは user に聞き、明示の指示があってから行う（root の配下の子は、user の指示を root から受け取ったときだけ行う）。変えた path が repo の `.agents/autonomy/<対象>.md` の対象に入り、そのファイルの「承認なしで進める範囲」に merge までが書かれているときは、指示を待たずに `skill://kstack-autonomy` の「merge の前」を終えてから merge する。当たるファイルが無いとき、範囲外の変更があるとき、`kstack-autonomy` の決まり 2・3 を満たさないときは、これまでどおり指示を待つ。root の配下の子は、autonomy の範囲でも root の指示を待つ。
 
 1. draft なら `gh pr ready <URL>` で ready にする
 2. `gh pr checks <URL> --watch` で CI が通ることを確かめる。落ちたら直さずに、原因と修正案を指示した相手に伝える
@@ -88,8 +88,8 @@ PR を作った後は merge しない。merge するかどうかとそのタイ�
 4. そろっていれば `gh pr merge <URL> --squash`（repo が squash を許していなければ、許されている方法）で merge し、PR の URL と merge commit を伝える。そろっていなければ merge せず、PR の URL・`reviewDecision`・`mergeStateStatus` を伝える。`--admin` などで branch protection を迂回しない
 
 ```text
-Bad: user review が承認された / PR を作ってと言われた → そのまま gh pr merge
-Good: PR の URL を伝えて merge の指示を待ち、指示が来たら CI と approve を確かめてから merge
+Bad: user review が承認された / PR を作ってと言われた → そのまま gh pr merge / autonomy の範囲なので、書いた本人に動作確認を流させて merge
+Good: PR の URL を伝えて merge の指示を待ち、指示が来たら CI と approve を確かめてから merge。autonomy の範囲にある PR は、書いていない agent の動作確認を受けてから merge
 ```
 
-なぜ: repo によっては merge の前に approve が要る。review の承認や PR 作成の指示は merge の許可ではなく、確かめずに merge すると branch protection を迂回するか、user が merge のタイミングを選べなくなる。
+なぜ: repo によっては merge の前に approve が要る。review の承認や PR 作成の指示は merge の許可ではなく、確かめずに merge すると branch protection を迂回するか、user が merge のタイミングを選べなくなる。autonomy ファイルは、user がタイミングを選ぶ代わりに「どこまでなら進めてよいか」を先に決めたもので、動作確認と rollback が書かれているファイルでだけ使う。
