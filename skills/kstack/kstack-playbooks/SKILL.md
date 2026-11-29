@@ -18,7 +18,7 @@ user が原則の名前で指示したら（「実物で確かめるでやり直
 - **前提を疑う** — 同じ前提に立つ修正が 2 回失敗したら、3 回目を書く前にその前提を 1 文で書き、前提そのものを確かめる
 - **足す前に削る** — 完了条件を満たす最小の変更にする。使われていないコードや重複を先に消し、頼まれていない汎用化・設定・抽象を足さない
 - **検証できる単位で進める** — 1 つ変えたら確かめてから次へ進む
-- **戻せる作業は止まらない** — 調査や手元の編集のように戻せる作業は、聞かずに進めて結果と理由を示す。merge・deploy・データの削除・force-push・外部への送信は、user の明示の指示があるときだけ行う。commit・push・PR のタイミングは読み込んだ mode に従う
+- **戻せる作業は止まらない** — 調査や手元の編集のように戻せる作業は、聞かずに進めて結果と理由を示す。merge・deploy・データの削除・force-push・外部への送信は、user の明示の指示があるときだけ行う（repo の `.agents/autonomy/<対象>.md` の範囲に入る merge と、そのファイルに方法と条件がある rollback は、そのファイルを指示として行う）。commit・push・PR のタイミングは読み込んだ mode に従う
 - **同じ指摘は構造にする** — 同じ指摘を 2 回受けたら、SKILL への追記か lint にする案を報告に添える。文章の指示を増やすより、守らないと落ちる形の方が効く
 
 ```text
@@ -45,6 +45,20 @@ Good: 同じ名前の repo の playbook があるので、そちらを全文読�
 
 なぜ: ログの場所、リリースの手順、使っている環境のように、repo ごとにしか決まらない手順がある。kstack に書くと全 repo に効いてしまい、書かなければ毎回 user に聞くことになる。repo に置けば、その repo の作業だけが同じ手順で回る。
 
+### repo の autonomy ファイル
+
+作業する repo の `.agents/autonomy/*.md` は playbook ではないので、振り分けの対象にしない。playbook は作業の種類ごとの手順で、autonomy ファイルは deploy の単位ごとの、承認なしで進めてよい範囲と安全の確かめ方である（`kstack-autonomy`）。
+
+1. 作業の最初、上の手順 1 と同じときに `.agents/autonomy/*.md` をファイル名の順に開き、「対象:」の行だけを読む。完了条件: 各ファイルの名前と glob の一覧ができている（ディレクトリが無ければ一覧は空）
+2. merge と deploy の後の段では、`kstack-autonomy` の「merge の前」「deploy の後」に従い、今回の path が当たった autonomy ファイルの中身を実行する。当たらなければ、`kstack-autonomy` の決まり 1 に従って PR で止まる
+
+```text
+Bad: `.agents/autonomy/` を playbook と同じ一覧に入れ、依頼をそちらに振り分ける
+Good: playbook は依頼の種類で選び、autonomy ファイルは「どの deploy の範囲か」で選ぶ
+```
+
+なぜ: 2 つは選び方が違う。playbook は「何をするか」で選び、autonomy ファイルは「どの path を変えるか」で選ぶ。同じ一覧に入れると、依頼に当たる playbook が無いときに autonomy ファイルを手順として読み始める。
+
 ## 振り分け
 
 依頼を上の行から照らし、最初に当たったものを使う。repo の playbook があれば、表より先に上の「repo の playbook」の手順で照らす。依頼が 2 つ以上にまたがるとき（調べてから直す）は、前のものを終えてから次を選び直す。このとき最初の返答（bot は通知）には、選んだ playbook か SKILL から始まる見込みの並びを矢印で書き、選び直して並びが変わったら知らせ直す。commit だけ、質問に答えるだけのように、コードも文書も変えない単発の依頼は表に照らさず、その操作の SKILL（`kstack-git` など）に従う。
@@ -69,7 +83,7 @@ Good: 同じ名前の repo の playbook があるので、そちらを全文読�
 | 画面を作る・表示や操作を変える                                                                                         | `playbooks/screen.md`                                                                                                            |
 | diff・PR をレビューする                                                                                                | `kstack-root-driven-development` 手順 5 の 3 つの review を subagent で並行に回し、報告を 1 つにまとめる。コードも PR も変えない |
 | PR を出す                                                                                                              | `kstack-git` の「PR の作り方」。フェーズを積むときは `kstack-bot-driven-development` の「フェーズを stack に積む」               |
-| PR を merge する（user が merge を指示した）                                                                           | `kstack-git` の「PR を merge する」。stack は `kstack-bot-driven-development` の「merge」                                        |
+| PR を merge する（user が merge を指示した、または repo の `.agents/autonomy/` の範囲に入っている）                    | `kstack-git` の「PR を merge する」。範囲と動作確認は `kstack-autonomy`。stack は `kstack-bot-driven-development` の「merge」    |
 | 実装を子 session に並列で任せる（kstack-agent-mode のみ）                                                              | `kstack-handoff`                                                                                                                 |
 | コードか文書を変える依頼で、どれにも当たらない（package の外から使われる型や関数の形を変える設計の変更など）           | 下の「playbook に当たらない依頼」                                                                                                |
 
