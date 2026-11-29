@@ -241,5 +241,5 @@ version = "0.24.2"
 backend = "npm:markdownlint-cli2"
 
 [[tools."npm:renovate"]]
-version = "44.164.7"
+version = "44.264.1"
 backend = "npm:renovate"
