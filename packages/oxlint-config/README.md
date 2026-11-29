@@ -286,7 +286,7 @@ loader の結果をコンポーネントの hook が `useQuery` で読む、と�
 | bot-driven では PR の `確認方法` に差分と規約の対・subagent の判定を書き、同じ問いを送って次のフェーズへ進む                                                                                                                                                                                 | 表せない。PR の本文は lint の対象外で、根拠の妥当性は意味の判断が要る                                 |
 | bot-driven では省いてよいという答えを merge の指示とみなし、ready にして `gh stack merge --squash --yes` する。下の層に review 待ちがあれば待ち、approve 必須の repo では merge しない                                                                                                       | 表せない。Git・GitHub の操作手順なので、コードの AST や整形からは判定できない                         |
 | mode から使うときは kstack か repo（`.agents/playbooks/`）の playbook の commit・push より前の手順をすべて終えて完了条件を満たした変更も条件 1 に数え、判定がすべて「満たす」なら聞かずに省き、差分と規約・手順の対と判定を agent-mode は commit の通知、bot-mode は PR の `確認方法` に書く | 表せない。変更がどの手順で決まったかと記録の妥当性は意味の判断が要る                                  |
-| mode から省いた PR は draft のまま merge の明示の指示を待つ                                                                                                                                                                                                                                  | 表せない。Git・GitHub の操作手順なので、コードの AST や整形からは判定できない                         |
+| mode から省いた PR は draft のまま出し、変えた path が `.agents/autonomy/` の対象なら kstack-autonomy の「merge の前」を終えてから merge し、対象でなければ merge の明示の指示を待つ                                                                                                         | 表せない。Git・GitHub の操作手順なので、コードの AST や整形からは判定できない                         |
 
 ### kstack-review-request
 

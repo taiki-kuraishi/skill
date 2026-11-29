@@ -60,18 +60,18 @@ user が省いてよいと答えたら、下の「root-driven-development で省
 省いた後は次のとおり進める。1 つでも「満たさない」なら、読み込んだ開発フローのとおり user review に出す。
 
 - `kstack-agent-mode`: 下の「root-driven-development で省くとき」の、答えを受け取った後の手順で commit する
-- `kstack-bot-mode`: PR は draft のまま出し、merge は `kstack-git` の「PR を merge する」のとおり user の明示の指示を待つ。下の「bot-driven-development で省くとき」の問いは送らず、答えを merge の指示とみなす取り決めも使わない
+- `kstack-bot-mode`: PR は draft のまま出し、merge は `kstack-git` の「PR を merge する」に従う（stack は `kstack-bot-driven-development` の「merge」）。変えた path が repo の `.agents/autonomy/<対象>.md` の範囲に入れば `kstack-autonomy` の「merge の前」を終えてから merge し、入らなければ user の明示の指示を待つ。下の「bot-driven-development で省くとき」の問いは送らず、答えを merge の指示とみなす取り決めも使わない
 
 ```text
-Bad: mode で作業していても「review を飛ばしてもいいですか？」と聞いて止まる / 記録を残さずに省く / 省いたので merge する
-Good: 判定がすべて「満たす」なら聞かずに commit・PR に進み、差分と規約・手順の対と判定を通知か PR に書く。merge は指示を待つ
+Bad: mode で作業していても「review を飛ばしてもいいですか？」と聞いて止まる / 記録を残さずに省く / 省いたので範囲も確かめずに merge する
+Good: 判定がすべて「満たす」なら聞かずに commit・PR に進み、差分と規約・手順の対と判定を通知か PR に書く。merge は autonomy ファイルの範囲で行い、範囲が無ければ指示を待つ
 ```
 
-なぜ: mode は、SKILL と playbook で決まっている作業を user の確認なしに進めるための入口である。SKILL の無いファイルでも、playbook の手順（再現・原因の確かめ・同じ方法での確認）が変更の正しさを決めている。どちらにも決まっていない変更・判断・UI は条件 1〜4 で外れるので、user が見るべき変更は残る。対を記録しておけば、user は後から何に任せたかを確かめられる。merge は review と別の判断なので、省いても指示を待つ。
+なぜ: mode は、SKILL と playbook で決まっている作業を user の確認なしに進めるための入口である。SKILL の無いファイルでも、playbook の手順（再現・原因の確かめ・同じ方法での確認）が変更の正しさを決めている。どちらにも決まっていない変更・判断・UI は条件 1〜4 で外れるので、user が見るべき変更は残る。対を記録しておけば、user は後から何に任せたかを確かめられる。merge は review と別の判断なので、省いても `.agents/autonomy/` の範囲の外では指示を待つ。
 
 ## root-driven-development で省くとき
 
-省いてよいかを chat で聞いて止まり、答えを受け取る。省いてよいと答えたら、手順 6 の Crit の gate（`kstack-review-request`）を開かず、手順 6 の最後と同じく commit する。branch が default branch なら `skill://kstack-git` の「PR の作り方」の手順 1 と同じ形で topic branch を切り、現在のフェーズの変更だけを stage して「commit の書き方」で commit する。commit したら commit を通知し、手順 3 に戻る。push・PR・merge は、これまでどおり別の明示の指示に従う。
+省いてよいかを chat で聞いて止まり、答えを受け取る。省いてよいと答えたら、手順 6 の Crit の gate（`kstack-review-request`）を開かず、手順 6 の最後と同じく commit する。branch が default branch なら `skill://kstack-git` の「PR の作り方」の手順 1 と同じ形で topic branch を切り、現在のフェーズの変更だけを stage して「commit の書き方」で commit する。commit したら commit を通知し、手順 3 に戻る。push・PR・merge は、これまでどおり別の明示の指示に従う（merge は、`.agents/autonomy/` の範囲なら `kstack-git` の「PR を merge する」に従う）。
 
 ## bot-driven-development で省くとき
 
