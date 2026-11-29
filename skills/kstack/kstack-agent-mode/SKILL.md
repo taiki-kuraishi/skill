@@ -49,7 +49,7 @@ Good: 「目的: 期限切れ token の 500 を直す。背景: ログインし�
 
 ## commit と user review
 
-playbook 1 つ分の作業を 1 フェーズとし、その差分だけを review と commit の対象にする。`kstack-review-exemption` の「mode から使うとき」の判定がすべて「満たす」なら user review を開かずに commit し、そうでなければ root-driven の手順 6 で user review を受けてから commit する。playbook に当たらない作業は root-driven の、`kstack-handoff` の作業はその SKILL のフェーズと commit の手順で進める。push・PR・merge は、user の明示の指示か、選んだ playbook の手順にあるときだけ行う。
+playbook 1 つ分の作業を 1 フェーズとし、その差分だけを review と commit の対象にする。`kstack-review-exemption` の「mode から使うとき」の判定がすべて「満たす」なら user review を開かずに commit し、そうでなければ root-driven の手順 6 で user review を受けてから commit する。playbook に当たらない作業は root-driven の、`kstack-handoff` の作業はその SKILL のフェーズと commit の手順で進める。push・PR・merge は、user の明示の指示か、選んだ playbook の手順にあるときだけ行う。ただし merge は、変えた path が repo の `.agents/autonomy/` の対象なら `kstack-autonomy` の「merge の前」に従って行い、「deploy の後」の判定を終えてから返答する（範囲に merge までが無ければ、これまでどおり指示を待つ）。
 
 ```text
 Bad: playbook の作業なので、判定をせずに commit する / commit したので push する
