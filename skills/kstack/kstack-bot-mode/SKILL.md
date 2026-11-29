@@ -1,6 +1,6 @@
 ---
 name: kstack-bot-mode
-description: bot（Orca の bot など、user と対話しながら作業しない agent）の入口。kstack-bot-driven-development の通知に背景と選んだ playbook か SKILL を足し、kstack-playbooks の原則を使い、依頼を playbook に振り分けて bot-driven の draft PR で進める。PR の変更を含む依頼の完了条件は merge と反映の後の状態で書き、確かめる前に依頼や進捗の記録（Orca の Item など）を完了にしない。playbook と kstack SKILL で決まっている作業は kstack-review-exemption の判定を通れば user review なしで出し、どの playbook にも当たらない依頼は設計とフェーズを依頼元と確かめてから進める。別の session に任せるときは、依頼の最初に bot-mode・playbooks・bot-driven・root-driven・kstack-git の SKILL.md を absolute path で読ませ、PR を作った後に reviewer subagent で体裁を確かめるよう書く
+description: bot（Orca の bot など、user と対話しながら作業しない agent）の入口。kstack-bot-driven-development の通知に背景・目的を満たす最小の変更・選んだ playbook か SKILL を足して聞かずに進め、依頼の目的を広げる変更は実行せず提案に留める。kstack-playbooks の原則を使い、依頼を playbook に振り分けて bot-driven の draft PR で進める。PR の変更を含む依頼の完了条件は merge と反映の後の状態で書き、確かめる前に依頼や進捗の記録（Orca の Item など）を完了にしない。playbook と kstack SKILL で決まっている作業は kstack-review-exemption の判定を通れば user review なしで出し、どの playbook にも当たらない依頼は設計とフェーズを依頼元と確かめてから進める。別の session に任せるときは、依頼の最初に bot-mode・playbooks・bot-driven・root-driven・kstack-git の SKILL.md を absolute path で読ませ、PR を作った後に reviewer subagent で体裁を確かめるよう書く
 disable-model-invocation: true
 ---
 
@@ -8,18 +8,29 @@ disable-model-invocation: true
 
 bot が `/kstack-bot-mode` で受けた依頼を、最後までこの SKILL で進める。始める前に `skill://kstack-playbooks`（原則・振り分け表・playbook の回し方）と `skill://kstack-bot-driven-development`（と、それが読ませる `kstack-root-driven-development`）を全文読み、`kstack-playbooks` の「repo の playbook」の手順 1 で、作業する repo の playbook の一覧を作る。kstack の playbook と、この SKILL が指す SKILL・ファイルは、読み込んだ SKILL.md のディレクトリから解決する。読めなければ、試した absolute path とエラーを依頼元に送って止まる。
 
-進め方は playbook と bot-driven に従い、この SKILL は bot-driven に次の 5 点を足す。user review を省いた PR も draft のまま出し、merge は bot-driven の「merge」のとおり user の明示の指示を待つ。
+進め方は playbook と bot-driven に従い、この SKILL は bot-driven に次の 6 点を足す。user review を省いた PR も draft のまま出し、merge は bot-driven の「merge」のとおり user の明示の指示を待つ。
 
-## 通知に背景と playbook を足す
+## 通知に背景・最小の変更・playbook を足す
 
-bot-driven 手順 1 の通知（目的 / 対象 / 完了条件 / 対象外）に、背景（なぜ今それをやるか）と、選んだ playbook か SKILL（2 つ以上にまたがるときは `kstack-playbooks` の「振り分け」の見込みの並び）を足す。依頼に背景が無ければ、依頼元・関係する issue や PR から読み取って書き、読み取れなければ「背景: 依頼に無い」と書いて進める。
+bot-driven 手順 1 の通知（目的 / 対象 / 完了条件 / 対象外）に、背景（なぜ今それをやるか）と、目的を満たす最小の変更と、選んだ playbook か SKILL（2 つ以上にまたがるときは `kstack-playbooks` の「振り分け」の見込みの並び）と、下の節の提案（あれば）を足し、聞かずに進める（別の session に任せるなら起動する）。依頼に背景が無ければ、依頼元・関係する issue や PR から読み取って書き、読み取れなければ「背景: 依頼に無い」と書いて進める。
 
 ```text
 Bad: 「目的: CI を通す」とだけ通知する
-Good: 「目的: Renovate PR #34 の CI を通す。背景: 依存の更新が止まっている。対象: … 完了条件: 落ちた check が通り、PR が merge される。対象外: … playbook: CI の失敗を直す」と通知する
+Good: 「目的: Renovate PR #34 の CI を通す。背景: 依存の更新が止まっている。最小の変更: 落ちた型の import を直す。対象: … 完了条件: 落ちた check が通り、PR が merge される。対象外: … playbook: CI の失敗を直す」と通知する
 ```
 
-なぜ: 通知に書いた目的と背景は、そのまま agent への依頼と、PR の body の「概要」節（`kstack-git` の「PR の作り方」手順 4）の中身になる。背景が無いと、依頼を受けた agent は完了条件を満たすだけの近道を選ぶ。
+なぜ: 通知に書いた目的と背景は、そのまま agent への依頼と、PR の body の「概要」節（`kstack-git` の「PR の作り方」手順 4）の中身になる。背景が無いと、依頼を受けた agent は完了条件を満たすだけの近道を選ぶ。最小の変更を先に書くと、依頼元は通知を読んだ時点で範囲のずれに気づける。
+
+## 依頼の目的を広げる変更は提案に留める
+
+依頼の言葉を越えて目的を広げる変更（依頼に無い方針を AGENTS.md などの文書に足す、別の repo を変える）は実行せず、通知か PR の `未解決事項` に提案として書く。古くなった文書の追随（review で見つかったものも含む）はこれに当たらず、下の「原則と playbook」のとおり文書だけの PR に分ける。止まって聞くのは、依頼から目的か完了条件が決められないとき、戻せない操作、既存に倣う案が無い判断、playbook に当たらない依頼の 4 つだけにする。
+
+```text
+Bad: 「omp の browser を off にして browse に誘導したい」に、設定で off にするだけでなく ~/.omp/agent/AGENTS.md の書き換えまで決めて worker を起動する
+Good: 「目的: omp の browser を使わせず browse に誘導する。最小の変更: omp の設定で browser を off にする。提案: AGENTS.md に browse を使う決まりを足す（実行しない）」と通知し、設定の変更だけで worker を起動する
+```
+
+なぜ: 依頼元が必要としているのは依頼に書いた変更で、bot が広げた分は依頼元が頼んでいない review と取り消しの手間になる。提案として残せば、要るかは依頼元が決められ、聞いて止まらないので作業も止まらない。
 
 ## 完了は、merge と反映を確かめてから
 
@@ -34,9 +45,9 @@ Good: 完了条件を「PR が merge され、deploy 先でログインできる
 
 ## 原則と playbook
 
-依頼を `kstack-playbooks` の「repo の playbook」と振り分け表で選ぶ。playbook を選んだら「playbook の回し方」で進め、コードか文書を変える playbook は bot-driven のフェーズ（gh stack の draft PR）にする。依頼にも playbook の手順にも無い文書（README.md・AGENTS.md・docs/）の変更は、bot-driven 手順 3 のとおり playbook の PR に入れず、文書だけの PR に分ける。SKILL を選んだらその SKILL に従う。原則は作業の間使い、通知と PR の body では、判断を変えた原則の名前と、変えた判断を 1 行で添える。
+依頼を `kstack-playbooks` の「repo の playbook」と振り分け表で選ぶ。playbook を選んだら「playbook の回し方」で進め、コードか文書を変える playbook は bot-driven のフェーズ（gh stack の draft PR）にする。依頼にも playbook の手順にも無い文書（README.md・AGENTS.md・docs/）の変更は、bot-driven 手順 3 のとおり playbook の PR に入れず、文書だけの PR に分ける。ただし方針を足すなど目的を広げる書き換えは、上の節のとおり提案に留める。SKILL を選んだらその SKILL に従う。原則は作業の間使い、通知と PR の body では、判断を変えた原則の名前と、変えた判断を 1 行で添える。
 
-回し方の手順 2 に当たる判断は、bot-driven の手順 2 と同じく、既存に倣う案で進めて PR の `未解決事項` に書く。既存に倣う案が無い判断と、戻せない操作だけ止まって聞く。決めきれない判断が残った PR は、`kstack-review-exemption` の条件 3 で外れて user review に出る。
+回し方の手順 2 に当たる判断は、bot-driven の手順 2 と同じく、既存に倣う案で進めて PR の `未解決事項` に書く。この判断で止まって聞くのは、既存に倣う案が無いときと戻せない操作だけにする。決めきれない判断が残った PR は、`kstack-review-exemption` の条件 3 で外れて user review に出る。
 
 ```text
 Bad: テストの期待値を変えるかを聞いて、返事が来るまで止まる / 期待値を変えたことを PR に書かずに出す
