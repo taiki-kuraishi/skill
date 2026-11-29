@@ -471,7 +471,7 @@ live review を足した変更で入った規約だけを載せる。設定は�
 | 最初の返答に目的・背景・完了条件・対象外と選んだ playbook か SKILL（またがるときは見込みの並び）を書き、決められない項目と playbook の回し方の手順 2 の判断だけ kstack-user-question の書き方で聞き、決まっている作業は承認を待たない。コードか文書を変える依頼でどの playbook にも当たらなければ、要件、やることの一覧と最初のフェーズの設計を確かめてから進める | 表せない。agent の対話手順なので、コードの AST や整形からは判定できない |
 | repo の playbook と振り分け表で playbook を選んだら回し方で、SKILL を選んだらその SKILL で進め、判断を変えた原則と変えた判断を返答に添える                                                                                                                                                                                                                        | 表せない。依頼の分類と返答の書き方は agent の判断                       |
 | 役割は root-driven に従い、依頼は目的・背景・完了条件から書き、kstack-handoff を選んだときは子 session に任せ、user review を省けるかは fresh-context の subagent に判定させる                                                                                                                                                                                    | 表せない。agent の作業手順なので、コードの AST や整形からは判定できない |
-| playbook 1 つ分を 1 フェーズとし、review-exemption の mode の判定がすべて「満たす」なら gate を開かず commit し、それ以外は手順 6 の gate を通す。push・PR・merge は明示の指示か playbook の手順にあるときだけ行う                                                                                                                                                | 表せない。Git の操作手順と判定の妥当性は意味の判断が要る                |
+| playbook 1 つ分を 1 フェーズとし、review-exemption の mode の判定がすべて「満たす」なら gate を開かず commit し、それ以外は手順 6 の gate を通す。push・PR・merge は明示の指示か playbook の手順にあるときだけ行い、変えた path が `.agents/autonomy/` の対象なら merge は kstack-autonomy の「merge の前」に従う                                                 | 表せない。Git の操作手順と判定の妥当性は意味の判断が要る                |
 
 ### kstack-bot-mode
 
