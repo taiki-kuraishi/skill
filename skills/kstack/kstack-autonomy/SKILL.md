@@ -1,6 +1,6 @@
 ---
 name: kstack-autonomy
-description: merge・deploy・deploy 後の rollback を、どこまで承認なしに進めてよいかを repo の `.agents/autonomy/<対象>.md` に書いた範囲で決める。kstack-git の「PR を merge する」、kstack-bot-driven-development の「merge」、kstack-playbooks の playbooks/post-deploy-watch.md、kstack-bot-mode・kstack-agent-mode から読み、対象のファイルを集めて、範囲・動作確認・deploy 後の確認・rollback のとおりに進める。ファイルが無い対象と、範囲を広げる変更は、これまでどおり user の承認を待つ
+description: merge・deploy・deploy 後の rollback を、どこまで承認なしに進めてよいかを repo の `.agents/autonomy/<対象>.md` に書いた範囲で決める。kstack-git の「PR を merge する」、kstack-bot-driven-development の「merge」、kstack-playbooks の playbooks/post-deploy-watch.md、kstack-bot-mode・kstack-agent-mode から読み、対象のファイルを集め、変更が範囲に入るかを変更を書いていない subagent に判定させて、範囲・動作確認・deploy 後の確認・rollback のとおりに進める。ファイルが無い対象と、範囲を広げる変更は、これまでどおり user の承認を待つ
 disable-model-invocation: true
 ---
 
@@ -65,7 +65,7 @@ Good: 「動作確認: 1. `mise run //<package>:test` が通る 2. 変えた rou
 
 1. 作業の最初、playbook を選ぶ前に `.agents/autonomy/*.md` をファイル名の順に開き、「対象:」の行だけを読む。完了条件: 各ファイルの名前と glob の一覧ができている（ディレクトリが無ければ一覧は空）
 2. 今回変える path を一覧の glob に照らし、当たったファイルを全文読む。完了条件: 当たったファイルと、それぞれの「承認なしで進める範囲」がある
-3. 当たったファイルが 2 つ以上なら、すべての「承認なしで進める範囲」に共通して書かれている範囲だけを使う。1 つでも「止まって聞く」に当たる変更があれば、その変更を別の PR に分け、merge しない
+3. 当たったファイルが 2 つ以上なら、すべての「承認なしで進める範囲」に共通して書かれている範囲だけを使う。変更がその範囲に入るかは root が決めず、「merge の前」手順 1 の判定に従う
 
 deploy の単位は、repo の deploy の仕組み（Worker の `wrangler.jsonc` と deploy の workflow、ArgoCD の app）から決める。共有 package を範囲に書くと、その変更で deploy される Worker がすべて対象になるので、共有 package は「止まって聞く」に置く。
 
@@ -78,7 +78,7 @@ Good: deploy の単位ごとに 1 ファイル置き、共有 package を変え�
 
 ## 決まり
 
-1. **ファイルが無い対象は、PR で止まる** — 当たるファイルが 1 つも無い変更は、draft の PR を出して user の指示を待つ。merge・deploy 後の確認・rollback をしない。変更が 2 つ以上の対象にまたがるときは、当たったファイルすべてに許されている範囲までしか進まない
+1. **ファイルが無い対象は、PR で止まる** — 当たるファイルが 1 つも無い変更は、draft の PR を出して user の指示を待つ。merge・deploy 後の確認・rollback をしない
 2. **このファイルの変更は、人が承認する** — `.agents/autonomy/**` を変える PR は、agent が自分で merge しない。広げる・狭めるにかかわらず承認を待つ。範囲を広げる、確認を減らす、rollback の条件を緩める変更は、加えて、書いていない agent に「緩めていないか」を確かめさせ、その報告を承認の依頼に添える
 3. **動作確認と rollback が無いファイルでは、merge しない** — 「動作確認（merge の前）」と「rollback」（方法と条件）の両方が書かれているファイルだけを使う。空欄と「なし」だけの節は、書かれていないものとして扱う
 
@@ -93,19 +93,19 @@ Good: 範囲を変える PR を分けて出し、承認を待つ。ファイル�
 
 ## merge の前
 
-1. 対象のファイルの「承認なしで進める範囲」に、今回の変更がすべて入るか確かめる。「進む」が PR までなら、そこで止まって user の指示を待つ。入らない変更があれば、その変更を別の PR に分けるか、PR を draft のまま置いて、どの変更が「止まって聞く」に当たるかを user に送る。完了条件: 進める範囲に入るか、分けた PR の一覧がある
+1. 対象のファイルの「進む」が PR までなら、そこで止まって user の指示を待つ。merge までなら、変更を書いていない fresh-context の read-only subagent に、その merge で入る PR すべて（stack なら下の層も）の diff と当たった autonomy ファイルをすべて渡し、変更ごとに「範囲に入る / 止まって聞く」を根拠（diff の箇所と、ファイルの該当する行）つきで判定させる。この判定は `kstack-review-exemption` の「条件を subagent に判定させる」と同じく Subagent contract の例外として subagent に決めさせ、依頼の形もそこに合わせる。root は「止まって聞く」を「範囲に入る」へ覆さない。「止まって聞く」の変更があれば、その変更を別の PR に分けるか、PR を draft のまま置いて、判定の報告を user に送る。完了条件: すべての変更が「範囲に入る」の判定か、分けた PR の一覧と判定の報告がある
 2. 「動作確認（merge の前）」を、変更を書いていない agent に実行させる（`kstack-root-driven-development` の Subagent contract、no-edit、コマンドの実行を許す）。コマンドと、返った出力（JSON・件数・終了コード）をそのまま受け取る。完了条件: 節の各項目に、実行したコマンドと出力がある
 3. `kstack-review-exemption` の判定と、`kstack-git` の「PR を merge する」手順 2・3（CI、approve、merge できる状態）を確かめる。完了条件: 判定が「満たす」か、user review が済んでいる。CI が緑で、merge できる状態である
-4. 1〜3 がそろったら merge する。方法は repo の `AGENTS.md` と playbook に従う（merge queue を使う repo は queue に投入し、`MERGED` と merge commit を確かめる）。完了条件: merge commit の SHA と、deploy の記録（workflow の run の URL、ArgoCD なら同期した revision）がある
+4. 1〜3 がそろい、手順 1 の判定の後に commit を足していなければ merge する（足したら手順 1 からやり直す）。方法は repo の `AGENTS.md` と playbook に従う（merge queue を使う repo は queue に投入し、`MERGED` と merge commit を確かめる）。完了条件: merge commit の SHA と、deploy の記録（workflow の run の URL、ArgoCD なら同期した revision）がある
 
-手順 2 を実行できる agent を用意できないときは、その旨を user に送って止まる。
+手順 1・2 を任せる agent を用意できないときは、その旨を user に送って止まる。
 
 ```text
-Bad: 変更を書いた agent が自分の動作確認を通して merge する / CI が緑なので merge する
-Good: 書いていない agent に「動作確認」を実行させ、コマンドと出力を受け取ってから merge する
+Bad: 変更を書いた agent が、自分で範囲に入ると決め、自分の動作確認を通して merge する / CI が緑なので merge する
+Good: 書いていない agent に範囲の判定と「動作確認」をさせ、判定の根拠とコマンドと出力を受け取ってから merge する
 ```
 
-なぜ: 書いた agent は自分が意図した動きを見るので、確かめたつもりで抜けた経路が残る。CI は「壊れていない」ことしか示さず、変えた振る舞いが本番で要る形になっているかは示さない。
+なぜ: 書いた agent は、自分の変更を範囲に入る側に読みやすい。自分が意図した動きしか見ないので、確かめたつもりで抜けた経路が残る。CI は「壊れていない」ことしか示さず、変えた振る舞いが本番で要る形になっているかは示さない。
 
 ## deploy の後
 
