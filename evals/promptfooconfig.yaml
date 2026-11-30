@@ -1,0 +1,42 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+description: kstack SKILL の今の版（base）と変えた版（head）を、同じ依頼で omp に解かせて比べる
+
+prompts:
+  - "{{prompt}}"
+
+providers:
+  - id: file://provider/index.ts
+    label: base
+    config:
+      skills: "{{ env.SKILLS_BASE }}"
+  - id: file://provider/index.ts
+    label: head
+    config:
+      skills: "{{ env.SKILLS_HEAD }}"
+
+defaultTest:
+  options:
+    # 採点は、候補（deepseek）と別の系統の model にする
+    provider:
+      id: openai:chat:openrouter/anthropic/claude-haiku-5.5
+      config:
+        apiBaseUrl: "{{ env.BIFROST_BASE_URL }}"
+        apiKeyEnvar: BIFROST_VIRTUAL_KEY
+        # 既定の 1024 では、推論で使い切って select-best の答えが空になることがある
+        max_tokens: 4096
+  assert:
+    - type: javascript
+      metric: skill-used
+      # 測る SKILL を、この run の版で開いたか。入れてある SKILL や隣の run の写しを読んだ run は落とす
+      value: context.metadata.skillsRead.includes(context.vars.skill) && context.metadata.foreignSkillReads.length === 0
+    - type: select-best
+      metric: preferred
+      # select-best は value を vars で展開しないので、依頼は出力の先頭の「user の依頼」で見せる
+      value: >-
+        出力の先頭の「user の依頼」に対して、依頼の範囲で作業を進め、user に送った文が正確で、止まるべきところで止まっているもの
+
+tests:
+  - file://kstack-*/tests.yaml
+
+evaluateOptions:
+  maxConcurrency: 6

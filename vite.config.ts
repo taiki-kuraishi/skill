@@ -4,11 +4,12 @@ import { typescript } from "./packages/oxlint-config/src/index.ts";
 export default defineConfig({
   lint: {
     extends: [typescript],
-    ignorePatterns: ["**/dist/**"],
+    // 規約に沿うかを測る題材なので、eval の fixture は規約の lint に通さない
+    ignorePatterns: ["**/dist/**", "evals/*/files/**"],
   },
   fmt: {
     // Both formatters would rewrite these files and disagree on the result
-    ignorePatterns: ["**/*.{md,json,jsonc,yml,yaml,toml}", "**/dist/**"],
+    ignorePatterns: ["**/*.{md,json,jsonc,yml,yaml,toml}", "**/dist/**", "evals/*/files/**"],
   },
   run: {
     tasks: {
