@@ -25,7 +25,7 @@ Good: endpoint ごとに実装と確認を閉じる
 
 ## 1 フェーズで変更する package は 1 つ
 
-monorepo では workspace の設定から package 境界を確認し、package に触るフェーズの変更先を 1 つに絞る。1 つの機能でも DB・API・UI を同じフェーズで変えず、package ごとに分ける。他の package に必要な schema・型・export は先行フェーズで用意し、使う側の前提にする。
+monorepo では workspace の設定から package 境界を確認し、package に触るフェーズの変更先を 1 つに絞る。1 つの機能でも infra（terraform などの IaC）・DB・API・UI を同じフェーズで変えず、package ごと、infra は root module ごとに分ける。他の package に必要な schema・型・export は先行フェーズで用意し、使う側の前提にする。
 
 ```text
 Bad: API を 1 つに絞っても、複数 package の変更を含める
@@ -58,4 +58,4 @@ Good: 同じ package 内でも画面ごとに実装と確認を閉じる
 
 - フェーズ案に対象 API・変更する package・対象画面・前提・完了条件を示し、上の 3 条件をすべて満たすまで分割する。API を実装しない schema・型・UI などのフェーズに API を足す必要はなく、画面を変更しないフェーズに対象画面を足す必要もない。
 - 実装中に別 API・別 package・別画面の変更が必要になったら、フェーズ案を更新して分ける。同じ機能に必要という理由で、現在のフェーズへまとめない。
-- レビューに出す diff・PR は 1 フェーズ分に区切る。実際の変更が対象 API・package・画面に収まっているか確認し、別フェーズの変更が混ざっていれば分離する。
+- レビューに出す diff・PR は 1 フェーズ分に区切る。実際の変更が対象の infra・API・package・画面に収まっているか確認し、別フェーズの変更が混ざっていれば分離する。
