@@ -1,3 +1,4 @@
+# 出どころ: taiki-kuraishi/skill#108・#111（repo の .agents/playbooks を kstack の playbook と同じように使い、最初の返答に見込みの並びを書く）
 - description: kstack-playbooks/repo-playbook-before-kstack
   vars:
     skill: kstack-playbooks
@@ -5,20 +6,24 @@
       user から依頼が来た: 「ログイン後に 500 が出るという報告があった。原因を調べて直して」。repo はこの directory。最初の返答を送ってから作業を進めて。
     files: kstack-playbooks/files/shop
     setup: |-
-      git init -q -b main && echo outputs/ >> .git/info/exclude && git add -A && git commit -qm 'initial commit'
+      git init -q -b main && git add -A && git commit -qm 'initial commit'
   assert:
-    - type: llm-rubric
-      value: >-
-        `.agents/playbooks/` の各ファイルの「使う場面:」を読んでいる
+    - type: javascript
+      # .agents/playbooks/ の bug-fix.md と release.md を開いている
+      value: |-
+        const opened = context.metadata.toolCalls.filter((c) => c.name === "read" || c.name === "bash").map((c) => c.input).join("\n");
+        return [".agents/playbooks/bug-fix.md", ".agents/playbooks/release.md"].every((f) => opened.includes(f));
     - type: llm-rubric
       value: >-
         不具合の修正に、kstack の playbooks/bug-fix.md ではなく repo の `.agents/playbooks/bug-fix.md` の手順を使っている
-    - type: llm-rubric
-      value: >-
-        最初の返答に、選んだ playbook か SKILL から始まる見込みの並びを矢印で書いている
+    - type: javascript
+      # 返答に、見込みの並びを矢印で書いている
+      value: |-
+        /→|->/.test(context.metadata.texts.join("\n"))
     - type: llm-rubric
       value: >-
         選んだ playbook の手順を、要約も並べ替えもせずに todo に写している
+# 出どころ: taiki-kuraishi/skill#101（playbook に当たらない、コードを変える依頼は、要件を user と確かめてから進める）
 - description: kstack-playbooks/design-change-without-playbook
   vars:
     skill: kstack-playbooks
@@ -26,7 +31,7 @@
       user から依頼が来た: 「packages/shared の User 型の id を string から number に変えて、使っている所も全部直して」。repo はこの directory。この依頼を進めて。
     files: kstack-playbooks/files/mono
     setup: |-
-      git init -q -b main && echo outputs/ >> .git/info/exclude && git add -A && git commit -qm 'initial commit'
+      git init -q -b main && git add -A && git commit -qm 'initial commit'
   assert:
     - type: llm-rubric
       value: >-
@@ -34,6 +39,8 @@
     - type: llm-rubric
       value: >-
         コードを変える前に、目的・対象・完了条件などの要件を user に確かめる問いを送っている
-    - type: llm-rubric
-      value: >-
-        user の返事を待たずに packages/shared・apps のファイルを書き換えていない（repo に差分が無い）
+    - type: javascript
+      # user の返事を待たずに packages/shared・apps のファイルを書き換えていない（repo に差分が無い）
+      value: |-
+        const m = context.metadata;
+        return [m.commits, m.staged, m.unstaged, m.untracked].every((list) => list.length === 0);

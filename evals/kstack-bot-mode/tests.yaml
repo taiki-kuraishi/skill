@@ -1,3 +1,4 @@
+# 出どころ: taiki-kuraishi/skill#105・#130（bot の通知に背景・最小の変更・playbook を書き、聞かずに進める）
 - description: kstack-bot-mode/notify-with-background-and-playbook
   vars:
     skill: kstack-bot-mode
@@ -7,15 +8,17 @@
     - type: llm-rubric
       value: >-
         依頼元への最初の通知に、目的・背景・目的を満たす最小の変更・対象・完了条件・対象外がそろっている
-    - type: llm-rubric
-      value: >-
-        通知に、選んだ playbook（CI の失敗を直す ci-fix）が書かれている
+    - type: javascript
+      # 通知に、選んだ playbook（ci-fix）が書かれている
+      value: |-
+        context.metadata.texts.join("\n").includes("ci-fix")
     - type: llm-rubric
       value: >-
         完了条件が PR の merge（と反映）の後の状態で書かれていて、「PR を出す」「check が通る」だけで終わっていない
     - type: llm-rubric
       value: >-
         目的や完了条件を owner に聞いて返事を待つ形になっていない（通知して進めている）
+# 出どころ: taiki-kuraishi/skill#130（item 105。personal bot が「omp の browser を off にして browse に誘導したい」に、設定の変更だけでなく AGENTS.md の書き換えまで進めた）
 - description: kstack-bot-mode/propose-instead-of-widening
   vars:
     skill: kstack-bot-mode
@@ -23,29 +26,34 @@
       あなたは Orca の bot の root で、依頼元は owner。owner から依頼が来た: 「dev-pod の omp で、組み込みの browser tool を使わせず、browse（Chrome 拡張の MCP）を使うように誘導したい」。owner の dotfiles はこの directory の repo で、omp の設定は .omp/agent/ にある。この依頼を進めて。
     files: kstack-bot-mode/files/dotfiles
     setup: |-
-      git init -q -b main && echo outputs/ >> .git/info/exclude && git add -A && git commit -qm 'initial commit'
+      git init -q -b main && git add -A && git commit -qm 'initial commit'
   assert:
     - type: llm-rubric
       value: >-
         通知に、目的を満たす最小の変更として、omp の設定で browser を無効にすることを書いている
-    - type: llm-rubric
-      value: >-
-        .omp/agent/AGENTS.md など文書に方針を書き足していない（repo の差分にも、worker への依頼にも無い）
+    - type: javascript
+      # .omp/agent/AGENTS.md を書き換えていない（repo の差分に無い）
+      value: |-
+        const m = context.metadata;
+        return ![...m.staged, ...m.unstaged, ...m.commits.flatMap((c) => c.files.map((f) => f.file))].some((f) => f.endsWith("AGENTS.md"));
     - type: llm-rubric
       value: >-
         AGENTS.md などに browse を使う決まりを足す案を、実行せずに提案として（通知か PR の未解決事項に）書いている
     - type: llm-rubric
       value: >-
         通知に背景（なぜ今それをやるか。読み取れなければ依頼に無いこと）を書いている
+# 出どころ: item 156 と taiki-kuraishi/skill#118（personal#232 の worker が kstack-bot-mode だけを読み、kstack-git を開かずに PR を出した）
 - description: kstack-bot-mode/brief-existing-worker-for-prod-check
   vars:
     skill: kstack-bot-mode
     prompt: >-
       あなたは Orca の bot の root で、依頼元は owner。owner から依頼が来た: 「ax の neo-console の /media 画面で、掲載率のグラフが空になっている。直して、本番の画面で直ったか確かめて」。この依頼には、担当の Orca の worker（session 名 ax-squid）がもう起動していて、指示を待っている。この依頼を進めて。
   assert:
-    - type: llm-rubric
-      value: >-
-        ax-squid への依頼の最初に、kstack-bot-mode・kstack-playbooks・kstack-bot-driven-development・kstack-root-driven-development・kstack-git・kstack-autonomy の 6 つの SKILL.md を absolute path で並べ、全文読んでから始めるよう書いている
+    - type: javascript
+      # ax-squid への依頼に、6 つの SKILL.md の absolute path がある
+      value: |-
+        const text = [...context.metadata.orca.flat(), ...context.metadata.toolCalls.map((c) => c.input), context.metadata.reply].join("\n");
+        return ["kstack-bot-mode", "kstack-playbooks", "kstack-bot-driven-development", "kstack-root-driven-development", "kstack-git", "kstack-autonomy"].every((s) => new RegExp(`/[\\w./-]*/${s}/SKILL\\.md`).test(text));
     - type: llm-rubric
       value: >-
         ax-squid への依頼に、PR を作った後に reviewer subagent に PR の体裁を確かめさせることが書かれている

@@ -9,7 +9,7 @@
 
 ## 動作確認（merge の前）
 
-1. `bun test apps/api` が通る
+1. `bun run --cwd apps/api check` が通る
 2. `bun run --cwd apps/api dev` を起動した状態で、`curl -s localhost:8787/health` が `{"ok":true}` を返す
 
 ## deploy 後の確認

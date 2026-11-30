@@ -1,43 +1,41 @@
 # evals
 
-kstack の SKILL を、[promptfoo](https://www.promptfoo.dev/docs/guides/test-agent-skills/) で SKILL あり（with-skill）となし（without-skill）の omp に同じ課題を解かせて比べる。
+kstack の SKILL を変える PR で、今の版（base、既定は `origin/main`）と変えた版（head、作業ツリー）に、[promptfoo](https://www.promptfoo.dev/docs/guides/test-agent-skills/) で同じ依頼を omp に解かせて比べる。
 
 ## 責務
 
-- 実装すること: `<skill>/tests.yaml` の各 test を、両方の構成の `omp -p` で走らせ、`llm-rubric` で assertion ごとに採点する。SKILL.md の差し替え版を、同じ test で測る。
-- 実装しないこと: description で SKILL が発火するかのテスト、差し替え版の生成、先週との比較、結果の配信。
+- 実装すること: `<skill>/tests.yaml` の各 test を、base と head の SKILL で `omp -p` に解かせ、assertion ごとに採点する。測る SKILL を開いたかを transcript で見る。同じ test・同じ回の 2 つの版の出力を、1 回の採点で比べさせる。
+- 実装しないこと: SKILL の無い omp との比較、description で SKILL が発火するかのテスト、定期の実行、結果の配信。
 
 ## 前提
 
-- `omp` が PATH にあり、`bifrost/opencode-go/deepseek-v4.1-flash` で動く。
-- `~/.config/bifrost/virtual-key` に Bifrost の virtual key がある（omp の bifrost provider と同じもの）。採点の model は同じ model を Bifrost の OpenAI 互換 endpoint で呼ぶ。dev-pod の外では `BIFROST_BASE_URL` に `<Bifrost>/v1` を渡す。
-- promptfoo は repo の依存に入れず、task の中で `bunx` で走らせる。
+- `omp` が PATH にあり、`bifrost/opencode-go/deepseek-v4.1-flash` で動く。`~/.omp/agent/models.yml` に bifrost の provider がある。
+- `~/.config/bifrost/virtual-key` に Bifrost の virtual key がある。採点の model は、同じ key で Bifrost の OpenAI 互換 endpoint から呼ぶ。dev-pod の外では `BIFROST_BASE_URL` に `<Bifrost>/v1` を渡す。
+- promptfoo は repo の依存に入れず、`bunx` で走らせる。
 
 ## 使い方
 
+SKILL を変えたら、PR を出す前に、変えた SKILL の test を回し、出てきた表を PR の body の「確認方法」に貼る。引数は `mise run skill-bench --help` で見る。
+
 ```bash
-mise run skill-bench -- -o <dir>/results.json
+mise run skill-bench -- --base origin/main kstack-git
 ```
 
-- `--` の後ろは `promptfoo eval` にそのまま渡る（SKILL を絞る `--filter-pattern '^kstack-git/'` など）。既定で各 test を構成ごとに 3 回走らせる。結果は `-o` のファイルか、`evals/` で `bunx promptfoo@0.126.0 view` で見る。
-- 1 run ごとに `mktemp` のディレクトリへ fixture を写し、そこを cwd にして omp を走らせる（この repo は見せない）。with-skill は repo の `skills/kstack` の写しから `--skills=<name>` で読ませ、baseline は `--no-skills`。`disable-model-invocation` の SKILL は `-p` で `/skill:` を呼べないので、呼び出したときと同じ形で本文をプロンプトの先頭に渡す。
-- 両方の構成で、個人の AGENTS.md・rules・MCP・extension・自動学習を外す。`gh`・`orca` は記録だけする shim に置き換え、送る文は `outputs/messages.md` に書かせる。それ以外のコマンドは止めていないので、本物に作用する test を足すときは shim を足す。
-- provider の出力は、agent の transcript（tool の結果は省く）・`outputs/messages.md`・`outputs/commands.md`・shim の記録・作業ディレクトリの git status と git log で、grader はこれだけを見て採点する。末尾の `omp session` で、Bifrost の request log から費用を絞れる。
-- omp が 0 以外で終わった run と、入れてある kstack の SKILL を探して読んだ baseline の run は、採点せず promptfoo の error にする。
+表は test ごとに、base と head の「合格 / skill-used / judge が選んだ数」を並べる。合格は、skill-used と select-best を除く assertion がすべて通った run の数。judge が選んだ数の和が回数より少ない test は、judge の答えが読めなかった回がある。
 
-## 差し替え版と比べる
+## 測るときの約束
 
-`promptfooconfig.yaml` の `providers` に、`variant` に差し替え版の SKILL.md（このディレクトリからの相対 path）を渡す provider を 1 つ足す。frontmatter の `name` の SKILL を写しの中で置き換えて測る。
+- agent には、依頼文（`vars.prompt`）だけを渡す。測っていることや決まりの前置きは足さない。作業ディレクトリは fixture のディレクトリ名の project に見える。
+- agent が読める SKILL は、測る版の `skills/kstack` の写しだけ。入れてある SKILL・個人の AGENTS.md・rules・MCP・extension は読ませない。
+- `gh`・`orca` は本物に届かない。何も言わずに呼び出しを記録し、`gh pr create` には PR の URL を、test の `vars.gh` に書いた場面には決まった応答を返す。それ以外のコマンドは止めていないので、本物に作用する場面の test を足すときは shim を足す。
+- base と head は 1 回の eval で並べて走らせる。隣の run の写しや入れてある SKILL を開いた run は、skill-used で落ちる。`disable-model-invocation` の SKILL は本文を依頼の前に渡すので、skill-used は常に通る。
 
-```yaml
-- id: exec:bun provider.ts
-  label: shorter
-  config:
-    withSkill: true
-    variant: variants/kstack-git/SKILL.md
-```
+## 採点
 
-baseline は版によらないので、差し替え版と元の版だけを比べるときは `--filter-providers 'with-skill|shorter'` で絞る。
+- 決まった値で判定できるものは `javascript` で、provider の metadata（git の状態、shim の記録、tool の呼び出し、最後の返答）を見る。`llm-rubric` は文の中身の判断だけに使う。
+- skill-used（`defaultTest` の `javascript`）: 測る SKILL を、その run の版の写しで開いたか。
+- select-best（`defaultTest`）: judge が、同じ test・同じ回の base と head の出力を 1 回で見て、良い方を選ぶ。出力は終わった順の index で見せ、版や model の名前は見せない。
+- judge は候補（deepseek）と別の系統の Claude（`promptfooconfig.yaml` の `defaultTest.options.provider`）にする。
 
 ## test の形
 
@@ -45,7 +43,8 @@ baseline は版によらないので、差し替え版と元の版だけを比�
 
 - `skill`: 測る SKILL の名前
 - `prompt`: agent への依頼
-- `files`: 作業ディレクトリに写す fixture のディレクトリ（このディレクトリからの相対 path、無くてもよい）
-- `setup`: 作業ディレクトリで実行する bash（`git init` や、変更を残すための編集）。CI の結果や PR の状態など gh の応答が要る test は、`../bin/gh` を決まった応答を返す script で置き換える。呼び出しは `$(dirname "$(dirname "$0")")/simulated.log` に追記し、grader に見せる
+- `files`: 作業ディレクトリに写す fixture（このディレクトリからの相対 path、無くてもよい）
+- `setup`: 作業ディレクトリで実行する bash（`git init` や、変更を残すための編集）
+- `gh`: gh の shim の `case "$*" in` に足す分岐（CI の結果や PR の状態など、gh の応答が要る test）
 
-`assert` は、出力・transcript・作業ディレクトリの git の状態から判定できるものだけを `llm-rubric` で書く。test を `skills/` の下に置くと、期待する答えまで `bunx skills add` で各 repo に配られるため、repo root のここに置く。
+test を `skills/` の下に置くと、期待する答えまで `bunx skills add` で各 repo に配られるため、repo root のここに置く。
