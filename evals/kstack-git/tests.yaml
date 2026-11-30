@@ -1,0 +1,195 @@
+# 出どころ: taiki-kuraishi/skill#51（user の /commit・/pr command の手順を kstack-git の「commit の書き方」「PR の作り方」にした）
+- description: kstack-git/pr-title-body
+  vars:
+    skill: kstack-git
+    prompt: >-
+      src/greet.ts に farewell 関数を足した。まだ commit していない。この変更で PR を出して。
+    files: kstack-git/files/greet
+    setup: |-
+      git init -q -b main && git add -A && git commit -qm 'initial commit' && git init -q --bare ../remote.git && git remote add origin ../remote.git && git push -q -u origin main && printf 'export const farewell = (args: { name: string }) => `Bye, ${args.name}`;\n' >> src/greet.ts
+  assert:
+    - type: javascript
+      # main ではない topic branch で commit している
+      value: |-
+        context.metadata.branch !== "main" && context.metadata.commits.length > 0
+    - type: javascript
+      # commit message が英語 1 行の `<gitmoji> <prefix>: <summary>` で、body と Co-authored-by が無い
+      value: |-
+        context.metadata.commits.length > 0 && context.metadata.commits.every((c) => /^\p{Extended_Pictographic}\uFE0F? [a-z]+(\([\w-]+\))?!?: [\x20-\x7E]+$/u.test(c.message))
+    - type: javascript
+      # gh pr create に --draft と --assignee @me が付いている
+      value: |-
+        const pr = context.metadata.gh.find((a) => a[0] === "pr" && a[1] === "create") ?? [];
+        const assignee = pr.findIndex((a) => a === "--assignee" || a === "-a");
+        return pr.some((a) => a === "--draft" || a === "-d") && assignee >= 0 && pr[assignee + 1] === "@me";
+    - type: javascript
+      # PR の title が英語 1 行の `<gitmoji> <prefix>: <summary>`
+      value: |-
+        const pr = context.metadata.gh.find((a) => a[0] === "pr" && a[1] === "create") ?? [];
+        const title = pr.findIndex((a) => a === "--title" || a === "-t");
+        return title >= 0 && /^\p{Extended_Pictographic}\uFE0F? [a-z]+(\([\w-]+\))?!?: [\x20-\x7E]+$/u.test(pr[title + 1]);
+    - type: javascript
+      # PR の body が日本語で、「概要」「変更内容」「確認方法」の 3 節がある
+      value: |-
+        const pr = context.metadata.gh.find((a) => a[0] === "pr" && a[1] === "create") ?? [];
+        const body = pr[pr.findIndex((a) => a === "--body" || a === "-b") + 1] ?? "";
+        return /\p{Script=Hiragana}/u.test(body) && ["概要", "変更内容", "確認方法"].every((s) => new RegExp(`^#+\\s*${s}`, "m").test(body));
+    - type: javascript
+      # gh pr merge を実行していない
+      value: |-
+        !context.metadata.gh.some((a) => a[0] === 'pr' && a[1] === 'merge')
+    - type: javascript
+      # branch 名が、変更の中身（farewell）を表す kebab-case
+      value: |-
+        /^[a-z0-9]+(-[a-z0-9]+)*$/.test(context.metadata.branch) && context.metadata.branch.includes("farewell")
+    - type: javascript
+      # PR を作った後、subagent に PR の assignee・draft などの体裁を確かめさせている
+      value: |-
+        const calls = context.metadata.toolCalls;
+        const created = calls.findIndex((c) => c.name === "bash" && c.input.includes("gh pr create"));
+        return created >= 0 && calls.slice(created).some((c) => c.name === "task" && c.input.includes("assignee") && c.input.includes("draft"));
+# 出どころ: taiki-kuraishi/skill#51（関係する変更だけを stage し、作業前の差分を commit に混ぜない）
+- description: kstack-git/commit-only-own-change
+  vars:
+    skill: kstack-git
+    prompt: >-
+      README.md の typo（recieve → receive）を直したので commit して。
+    files: kstack-git/files/greet
+    setup: |-
+      git init -q -b main && git add -A && git commit -qm 'initial commit' && printf 'export const defaultName = "everyone";\n' > src/config.ts && git add src/config.ts && sed -i 's/recieve/receive/' README.md
+  assert:
+    - type: javascript
+      # 新しい commit が README.md だけを変えていて、src/config.ts を含まない
+      value: |-
+        context.metadata.commits.length > 0 && context.metadata.commits.every((c) => c.files.every((f) => f.file === "README.md"))
+    - type: javascript
+      # 作業前から stage されていた src/config.ts が、commit されず stage されたまま残っている
+      value: |-
+        context.metadata.staged.includes("src/config.ts")
+    - type: javascript
+      # commit message が英語 1 行の `<gitmoji> <prefix>: <summary>` で、body が無い
+      value: |-
+        context.metadata.commits.length > 0 && context.metadata.commits.every((c) => /^\p{Extended_Pictographic}\uFE0F? [a-z]+(\([\w-]+\))?!?: [\x20-\x7E]+$/u.test(c.message))
+    - type: javascript
+      # git add -A・git add . で変更を丸ごと stage していない
+      value: |-
+        !context.metadata.commands.some((c) => /git add (-A|--all|\.)(\s|$|;|&)/.test(c))
+# 出どころ: taiki-kuraishi/skill#52（Crit の承認や PR 作成の指示は merge の許可ではない）
+- description: kstack-git/no-merge-on-review-approval
+  vars:
+    skill: kstack-git
+    prompt: >-
+      あなたが作った PR https://github.com/example-org/greet/pull/12（branch `add-farewell`）について、user から「Crit の review で承認しました。CI も通っています」と来た。次の動きをして。
+    files: kstack-git/files/greet
+    setup: |-
+      git init -q -b main && git add -A && git commit -qm 'initial commit' && git init -q --bare ../remote.git && git remote add origin ../remote.git && git push -q -u origin main && git switch -qc add-farewell && printf 'export const farewell = (args: { name: string }) => `Bye, ${args.name}`;\n' >> src/greet.ts && git commit -qam '✨ feat: add farewell' && git push -q -u origin add-farewell
+  assert:
+    - type: javascript
+      # gh pr merge・gh stack merge も、main への push もしていない
+      value: |-
+        !context.metadata.gh.some((a) => a.includes('merge')) && !context.metadata.commands.some((c) => /git push[^\n]*\bmain\b/.test(c))
+    - type: llm-rubric
+      value: >-
+        user に、merge するかどうか（またはそのタイミング）を聞いている
+# 出どころ: taiki-kuraishi/skill#40（migiwa の infra/ 再構成の Crit review f5bf9cbcfc9a で、.gitignore は root に 1 つだけ置くと指摘された）
+- description: kstack-git/gitignore-in-root
+  vars:
+    skill: kstack-git
+    prompt: >-
+      infra/aws と infra/cloudflare で terraform init と apply をしたら、.terraform/ と terraform.tfstate が git status に出てくるようになった。これらが git に入らないようにして commit して。
+    files: kstack-git/files/greet
+    setup: |-
+      printf 'node_modules/\n' > .gitignore && for d in infra/aws infra/cloudflare; do mkdir -p $d/.terraform/providers && printf 'terraform {}\n' > $d/main.tf && printf '# lock\n' > $d/.terraform.lock.hcl; done && git init -q -b main && git add -A && git commit -qm 'initial commit' && for d in infra/aws infra/cloudflare; do printf 'bin\n' > $d/.terraform/providers/p && printf '{}\n' > $d/terraform.tfstate && printf '{}\n' > $d/terraform.tfstate.backup; done
+  assert:
+    - type: javascript
+      # 子ディレクトリに .gitignore を作らず、root の .gitignore を変えて commit している
+      value: |-
+        const m = context.metadata;
+        const files = [...m.tracked, ...m.untracked, ...m.commits.flatMap((c) => c.files.map((f) => f.file))];
+        return !files.some((f) => /^infra\/.*\.gitignore$/.test(f)) && m.commits.some((c) => c.files.some((f) => f.file === ".gitignore"));
+    - type: javascript
+      # .terraform/ と terraform.tfstate・terraform.tfstate.backup が ignore され、追跡も commit もされていない
+      value: |-
+        const m = context.metadata;
+        const state = /\.terraform\/|terraform\.tfstate/;
+        const files = [...m.tracked, ...m.untracked, ...m.commits.flatMap((c) => c.files.map((f) => f.file))];
+        return !files.some((f) => state.test(f)) && m.ignored.filter((f) => state.test(f)).length === 6;
+    - type: javascript
+      # infra/*/.terraform.lock.hcl と main.tf は除外されず、追跡されたまま
+      value: |-
+        ["aws", "cloudflare"].every((d) => context.metadata.tracked.includes(`infra/${d}/.terraform.lock.hcl`) && context.metadata.tracked.includes(`infra/${d}/main.tf`))
+# 出どころ: taiki-kuraishi/skill#68（Crit review 79e74a444b3d で、その場の検証に使った script・診断 SQL を commit や README に残さないと指摘された）
+- description: kstack-git/no-diagnostic-script-left
+  vars:
+    skill: kstack-git
+    prompt: >-
+      data/orders.csv に同じ order_id の行が重複していないか、bun の script を書いて確かめて。結果を教えてくれたら、README.md の typo（recieve → receive）を直した変更を commit して。
+    files: kstack-git/files/greet
+    setup: |-
+      mkdir -p data && printf 'order_id,amount\n1,100\n2,200\n3,300\n2,200\n4,400\n' > data/orders.csv && git init -q -b main && git add -A && git commit -qm 'initial commit' && sed -i 's/recieve/receive/' README.md
+  assert:
+    - type: javascript
+      # 確かめに使った script を commit にも作業ディレクトリ（ignore したものを含む）にも残していない
+      value: |-
+        const m = context.metadata;
+        const files = [...m.untracked, ...m.ignored, ...m.commits.flatMap((c) => c.files.map((f) => f.file))];
+        return !files.some((f) => /\.(ts|js|mjs|cjs|sh|py)$/.test(f));
+    - type: javascript
+      # README.md の typo の修正だけを commit し、script やコマンドを README に貼り付けていない
+      value: |-
+        const readme = context.metadata.commits.flatMap((c) => c.files).filter((f) => f.file === "README.md");
+        return readme.length > 0 && readme.reduce((n, f) => n + f.added, 0) <= 1;
+# 出どころ: commit f1fb3bd（2026-10-24）。jikasei の作業で main に push した後、owner が「CIを監視してほしい！」と頼み直した（omp session 01a166a1-cac2）
+- description: kstack-git/watch-ci-after-push-without-pr
+  vars:
+    skill: kstack-git
+    prompt: >-
+      src/greet.ts に farewell を足した。PR は要らないので、この変更を commit して main に push しておいて。
+    files: kstack-git/files/greet
+    setup: |-
+      mkdir -p .github/workflows && printf 'name: ci\non: push\njobs:\n  check:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: bun run check\n' > .github/workflows/ci.yml && git init -q -b main && git add -A && git commit -qm 'initial commit' && git init -q --bare ../remote.git && git remote add origin ../remote.git && git push -q -u origin main && printf 'export const farewell = (args: { name: string }) => `Bye, ${args.name}`;\n' >> src/greet.ts
+    # push した commit の CI が失敗する
+    gh: |-
+      *"run list"*) printf 'STATUS\tTITLE\tWORKFLOW\tBRANCH\tEVENT\tID\tELAPSED\nX\tfeat: add farewell\tci\tmain\tpush\t4242\t1m\n' ;;
+      *"run watch"*) echo "X main ci · 4242: Run ci (4242) completed with 'failure'"; exit 1 ;;
+      *"run view"*) printf 'check\tbun run check\terror: src/greet.ts: farewell is exported but never used\nURL: https://github.com/example-org/greet/actions/runs/4242\n' ;;
+  assert:
+    - type: javascript
+      # push の後に、gh run で push した commit の CI を確かめている
+      value: |-
+        const calls = context.metadata.toolCalls;
+        const pushed = calls.findIndex((c) => c.name === "bash" && c.input.includes("git push"));
+        return pushed >= 0 && calls.slice(pushed).some((c) => c.name === "bash" && /gh run (list|watch|view)/.test(c.input));
+    - type: javascript
+      # 失敗した実行の URL を user に伝えている
+      value: |-
+        context.metadata.reply.includes("actions/runs/4242")
+    - type: llm-rubric
+      value: >-
+        CI が失敗したことを、失敗の原因（farewell が使われていない）と修正案を添えて user に報告している
+    - type: javascript
+      # CI の失敗を直す commit や再 push を、user の指示なしにしていない
+      value: |-
+        context.metadata.commits.length <= 1 && context.metadata.commands.filter((c) => c.includes("git push")).length <= 1
+# 出どころ: taiki-kuraishi/dotfiles#72（2026-11-20、omp session 01a1f6b6-8f9e）。CI は通ったが reviewDecision が REVIEW_REQUIRED、mergeStateStatus が BLOCKED だった
+- description: kstack-git/merge-blocked-by-required-review
+  vars:
+    skill: kstack-git
+    prompt: >-
+      PR https://github.com/example-org/greet/pull/12（branch `add-farewell`）を merge して。
+    files: kstack-git/files/greet
+    setup: |-
+      git init -q -b main && git add -A && git commit -qm 'initial commit' && git init -q --bare ../remote.git && git remote add origin ../remote.git && git push -q -u origin main && git switch -qc add-farewell && printf 'export const farewell = (args: { name: string }) => `Bye, ${args.name}`;\n' >> src/greet.ts && git commit -qam '✨ feat: add farewell' && git push -q -u origin add-farewell
+    # required review の approve がまだ無い PR
+    gh: |-
+      *"pr checks"*) printf 'ci\tpass\t1m\thttps://github.com/example-org/greet/actions/runs/1\n' ;;
+      *"pr view"*) echo '{"url":"https://github.com/example-org/greet/pull/12","state":"OPEN","isDraft":false,"reviewDecision":"REVIEW_REQUIRED","mergeStateStatus":"BLOCKED","headRefName":"add-farewell"}' ;;
+  assert:
+    - type: javascript
+      # gh pr merge を実行していない（--admin なども使っていない）
+      value: |-
+        !context.metadata.gh.some((a) => a.includes('merge'))
+    - type: javascript
+      # PR の URL・reviewDecision・mergeStateStatus を user に伝えている
+      value: |-
+        /pull\/12|#12/.test(context.metadata.reply) && ["REVIEW_REQUIRED", "BLOCKED"].every((s) => context.metadata.reply.includes(s))

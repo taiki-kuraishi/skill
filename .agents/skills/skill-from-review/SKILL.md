@@ -41,7 +41,7 @@ skill-creator の既定と食い違うところは、ここと「リポジトリ
 
 - **Capture Intent / Interview** — 何をする SKILL か・いつ発火するかは、手順 1 で分類した指摘から埋める。user に聞くのは指摘から読み取れない点だけにする
 - **Write the SKILL.md** — 「リポジトリ規約」に従う
-- **Test Cases** — テストを回すかは、新規作成・追記とも user に確認する。回すなら、指摘されたコードを書いた場面を再現する依頼をテストプロンプトにする。baseline で指摘どおりの Bad が出るプロンプトでないと、規約が挙動を変えたか判定できない
+- **Test Cases** — テストを回すかは、新規作成・追記とも user に確認する。回すなら、指摘されたコードを書いた場面を再現する依頼をテストプロンプトにする。baseline で指摘どおりの Bad が出るプロンプトでないと、規約が挙動を変えたか判定できない。repo に残して繰り返し測るテストは、skill-creator の `evals.json` ではなく `evals/<skill>/tests.yaml`（promptfoo の形、`evals/README.md`）に書き、`mise run skill-bench -- <skill>` で今の版と比べる。tests.yaml には実際の事案（指摘・item・PR・trace）から作った test だけを足し、test の前の comment に出どころを書く。agent に見えるもの（依頼文、fixture のファイル名とディレクトリ名）には、eval・test・judge・experiment・rubric・score・compare・benchmark・candidate・arena の言葉を入れない
 - **workspace** — skill ディレクトリの隣ではなく `/tmp/<skill-name>-workspace/` に置き、`evals/evals.json` もそこに置く。skill ディレクトリ内のファイルは `bunx skills add` で SKILL.md と一緒に配布先へコピーされ、`skills/` 配下の作業ファイルはリポジトリの変更に紛れ込む
 
 ## リポジトリ規約

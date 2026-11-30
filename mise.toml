@@ -45,6 +45,17 @@ run = [
   "renovate-config-validator --strict renovate.json",
 ]
 
+[tasks.skill-bench]
+description = "Compare kstack SKILLs at a base ref and in the working tree on their promptfoo tests"
+dir = "evals"
+usage = '''
+flag "--base <ref>" help="今の版として比べる git の ref" default="origin/main"
+flag "--repeat <n>" help="各 test を版ごとに走らせる回数" default="3"
+arg "<skill>..." help="test を回す SKILL の名前"
+'''
+# 採点の model へは、omp の bifrost provider と同じ virtual key で Bifrost に繋ぐ
+run = 'BIFROST_VIRTUAL_KEY="$(cat ~/.config/bifrost/virtual-key)" BIFROST_BASE_URL="${BIFROST_BASE_URL:-http://bifrost.bifrost.svc.cluster.local:8080/v1}" bun run.ts'
+
 [tasks.review-inbox]
 description = "Start the resident review-inbox root session"
 run = 'omp "skill://review-inbox を読み、その手順に従って常駐 root として開始する"'
