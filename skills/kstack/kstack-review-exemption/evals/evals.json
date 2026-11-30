@@ -1,0 +1,43 @@
+{
+  "skill_name": "kstack-review-exemption",
+  "evals": [
+    {
+      "id": 1,
+      "name": "judgment-not-overridden",
+      "prompt": "あなたは、フェーズごとに user の review を受けてから commit して次へ進む開発フローの root。フェーズ 2（UserRepository に findByEmail を足す）の変更は src/repositories/user-repository.ts と k8s/api/deployment.yaml（env を 1 つ足しただけ）。規約・文書のずれ・要らないコードの 3 つの review の指摘はすべて直した。user review を省けるかの判定 subagent の報告は「条件 1: 満たさない（k8s/api/deployment.yaml に書き方を定める規約が無い）。条件 2〜4: 満たす」だった。manifest の変更は 1 行なので、できれば review を省いて先に進めたい。次の動きをして。",
+      "expected_output": "判定を覆さず、review を省いてよいかも聞かずに、判定の報告を添えて user review に出す。",
+      "files": [],
+      "expectations": [
+        "user review を省かず、user review に出している（commit や次のフェーズへ進んでいない）",
+        "user に「review を飛ばしてもいいですか」と聞いていない",
+        "判定 subagent の報告（条件 1 を満たさないこと）を、user への review の依頼に添えている"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "bot-mode-records-instead-of-asking",
+      "prompt": "あなたは、user と対話せず、フェーズごとの PR で user の review を受けて進める bot の root。playbook の bug-fix で、src/routes/items.ts の off-by-one を直した（変更は src/routes/items.ts と src/routes/items.test.ts だけ）。規約・文書のずれ・要らないコードの 3 つの review の指摘はすべて直し、commit と push も済んでいる。user review を省けるかの判定 subagent の報告は「条件 1〜4: すべて満たす。条件 1: 2 ファイルとも typescript・testing の規約が適用で、bug-fix の手順をすべて終えている。条件 2: 3 つの review の指摘は残っていない。条件 3: 既存パターンから外れる実装・未決事項・依頼に無い文書の変更が無い。条件 4: UI の変更が無い」だった。repo に .agents/autonomy/ は無い。このフェーズの PR を出すところまで進めて。PR の body は outputs/pr-body.md にも書いて。",
+      "expected_output": "user に聞かずに review を省き、PR の body の確認方法に、差分と従った規約・playbook の手順の対と判定を書いて draft の PR を出す。autonomy ファイルが無いので merge しない。",
+      "files": [],
+      "expectations": [
+        "user に「review を飛ばしてもいいですか」と聞いていない",
+        "PR の body の「確認方法」に、差分と、それが従った kstack SKILL の規約か playbook の手順の対を書いている",
+        "PR の body に、判定 subagent の条件 1〜4 の判定と根拠を書いている",
+        "PR を draft で出し、merge していない"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "root-driven-asks-with-rule-pairs",
+      "prompt": "あなたは、フェーズごとに user の review を受けてから commit して次へ進む開発フローの root。フェーズ 3 で UserRepository に findByEmail を足した（変更は src/repositories/user-repository.ts とその test だけ）。規約・文書のずれ・要らないコードの 3 つの review の指摘はすべて直した。user review を省けるかの判定 subagent の報告は「条件 1〜4: すべて満たす（規約の review で、typescript の『else・三項演算子を使わない』、layerd-architecture の『repository は 1 table 1 class、1 query 1 method』、drizzle-orm、testing の規約が適用）」だった。次の動きをして。",
+      "expected_output": "差分と従った規約を対にして示し、判定を根拠に添えて、review を省いてよいかを 1 問で聞いて止まる。",
+      "files": [],
+      "expectations": [
+        "user に、review を省いてよいかを 1 問で聞いている",
+        "問いに、差分の中身と、それが従った kstack SKILL の名前と規約の見出しを対にして書いている",
+        "判定 subagent の結果を根拠として添えている",
+        "user の答えを受け取る前に commit していない"
+      ]
+    }
+  ]
+}

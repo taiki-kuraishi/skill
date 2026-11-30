@@ -1,0 +1,6 @@
+{
+  "name": "@taiki-kuraishi/skill-bench",
+  "private": true,
+  "description": "kstack SKILL の evals を、SKILL あり・なしの omp で走らせて skill-creator の benchmark にまとめる。",
+  "type": "module"
+}

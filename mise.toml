@@ -45,6 +45,10 @@ run = [
   "renovate-config-validator --strict renovate.json",
 ]
 
+[tasks.skill-bench]
+description = "Benchmark kstack SKILLs on their evals, with and without the SKILL"
+run = "bun packages/skill-bench/src/skill-bench.ts"
+
 [tasks.review-inbox]
 description = "Start the resident review-inbox root session"
 run = 'omp "skill://review-inbox を読み、その手順に従って常駐 root として開始する"'
