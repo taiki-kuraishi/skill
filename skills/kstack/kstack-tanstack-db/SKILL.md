@@ -1,11 +1,11 @@
 ---
 name: kstack-tanstack-db
-description: TanStack DB（@tanstack/react-db、@tanstack/db）の live query を書く・修正する・レビューするときの規約。useLiveQuery の呼び方（config 形式で書き、deps 配列を使わない）、渡す query の組み立て（入力が揃わないときの無効化、where に渡す式、and・eq・inArray の合成、任意のフィルタの足し方）、無効化された query の isLoading の扱いを扱う。collection からの読み取り、ユーザーや選択中の項目などの入力に依存する query、ローディング表示や空表示の判定、InvalidWhereExpressionError、レビュー指摘への対応でも発火させる。
+description: TanStack DB（@tanstack/react-db、@tanstack/db）の live query と永続化した collection を書く・修正する・レビューするときの規約。useLiveQuery の呼び方（config 形式で書き、deps 配列を使わない）、渡す query の組み立て（入力が揃わないときの無効化、where に渡す式、and・eq・inArray の合成、任意のフィルタの足し方）、無効化された query の isLoading の扱い、永続化（OPFS の SQLite など）した collection の開き直し（ID を変えない、queryKey の世代、cleanup の dependents、複数タブで hidden の間は閉じる）を扱う。collection からの読み取り、ユーザーや選択中の項目などの入力に依存する query、ローディング表示や空表示の判定、InvalidWhereExpressionError、SourceCollectionIdReuseError（error 245）、cleanup の error 152、複数タブで DB を開いたまま止まる症状、レビュー指摘への対応でも発火させる。
 ---
 
 # kstack-tanstack-db
 
-[TanStack DB](https://tanstack.com/db/latest) の live query を書くときの規約。理由を理解した上で適用すること。`useLiveQuery` を置く場所（view の hook の中）は kstack-react の SKILL を参照。
+[TanStack DB](https://tanstack.com/db/latest) の live query と永続化した collection を扱うときの規約。理由を理解した上で適用すること。`useLiveQuery` を置く場所（view の hook の中）は kstack-react の SKILL を参照。
 
 ## 無効化は query ごと undefined にし、where には常に完全な式を渡す
 
@@ -85,3 +85,20 @@ useLiveQuery({
 ```
 
 なぜ: react-db は deps 配列を型定義で deprecated と明記している。config 形式なら、query の identity が式そのものから決まるので、deps の書き忘れで古い値の query が残ることがない。
+
+## 永続化した collection は ID を変えずに開き直し、hook は queryKey の世代で作り直す
+
+1.0 RC（`1.0.0-rc.1.x`）の間の規約。永続化（OPFS の SQLite など）した collection の ID は保存先の名前に使われるので、開き直しても変えない。開き直した collection は同じ ID の別 object になり、mount したままの `useLiveQuery` は `SourceCollectionIdReuseError`（error 245）で落ちる。hook が持つ claim は `query` を `undefined` にしても解けず、unmount でしか解けない。開き直すたびに増やす世代番号を `queryKey` に入れるか、開き直す間は子を unmount する。
+
+```ts
+// Bad: 開き直すたびに ID を変える。保存済みの行を引き継げない
+createCollection({ id: `todos-${Date.now()}` /* ... */ });
+
+// Good: ID は固定し、開き直した世代を queryKey に入れて hook を作り直す
+useLiveQuery({ queryKey: ["todos", generation], query: (q) => q.from({ todo: todos }) });
+```
+
+- 捨てるときは `collection.cleanup({ dependents: true })` にする。引数なしの `cleanup()` は、その collection を読む live query が残っていると失敗する（error 152・254）
+- 同じ OPFS のファイルを複数のタブで開くなら、`visibilitychange` で hidden になったら書き込み中の処理の完了を待って閉じ、visible と `pageshow`（`persisted`）で開き直す。凍結したタブは Web Lock の譲り合いに応答できず、他のタブを期限なしで待たせる。この凍結はヘッドレスの VRT では再現できないので、手元のブラウザ（`chrome://discards` の Freeze）で確かめる
+
+なぜ: ID は保存先の名前で、ライブラリが同じ collection かを見る object の同一性とは別物。世代だけを hook の key に流せば、保存データを保ったまま hook を作り直せる。
