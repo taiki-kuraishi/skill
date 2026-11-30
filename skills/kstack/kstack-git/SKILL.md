@@ -80,7 +80,7 @@ Good: push した SHA の CI を完了まで監視し、成功・失敗と実行
 
 ## PR を merge する
 
-PR を作った後は merge しない。merge するかどうかとそのタイミングは user に聞き、明示の指示があってから行う（root の配下の子は、user の指示を root から受け取ったときだけ行う）。変えた path が repo の `.agents/autonomy/<対象>.md` の対象に入り、そのファイルの「承認なしで進める範囲」に merge までが書かれているときは、指示を待たずに `skill://kstack-autonomy` の「merge の前」を終えてから merge する。当たるファイルが無いとき、範囲外の変更があるとき、`kstack-autonomy` の決まり 2・3 を満たさないときは、これまでどおり指示を待つ。root の配下の子は、autonomy の範囲でも root の指示を待つ。
+PR を作った後は merge しない。merge するかどうかとそのタイミングは user に聞き、明示の指示があってから行う（root の配下の子は、user の指示を root から受け取ったときだけ行う）。変えた path が repo の `.agents/autonomy/<対象>.md` の対象に入り、そのファイルの「承認なしで進める範囲」に merge までが書かれているときは、指示を待たずに `skill://kstack-autonomy` の「merge の前」を終えてから merge する。当たるファイルが無いとき、「merge の前」手順 1 の判定に「止まって聞く」があるとき、`kstack-autonomy` の決まり 2・3 を満たさないときは、これまでどおり指示を待つ。root の配下の子は、autonomy の範囲でも root の指示を待つ。
 
 1. draft なら `gh pr ready <URL>` で ready にする
 2. `gh pr checks <URL> --watch` で CI が通ることを確かめる。落ちたら直さずに、原因と修正案を指示した相手に伝える
@@ -88,8 +88,8 @@ PR を作った後は merge しない。merge するかどうかとそのタイ�
 4. そろっていれば `gh pr merge <URL> --squash`（repo が squash を許していなければ、許されている方法）で merge し、PR の URL と merge commit を伝える。そろっていなければ merge せず、PR の URL・`reviewDecision`・`mergeStateStatus` を伝える。`--admin` などで branch protection を迂回しない
 
 ```text
-Bad: user review が承認された / PR を作ってと言われた → そのまま gh pr merge / autonomy の範囲なので、書いた本人に動作確認を流させて merge
-Good: PR の URL を伝えて merge の指示を待ち、指示が来たら CI と approve を確かめてから merge。autonomy の範囲にある PR は、書いていない agent の動作確認を受けてから merge
+Bad: user review が承認された / PR を作ってと言われた → そのまま gh pr merge / autonomy の範囲なので、書いた本人が範囲を判定し動作確認を流して merge
+Good: PR の URL を伝えて merge の指示を待ち、指示が来たら CI と approve を確かめてから merge。autonomy の範囲にある PR は、書いていない agent の範囲の判定と動作確認を受けてから merge
 ```
 
 なぜ: repo によっては merge の前に approve が要る。review の承認や PR 作成の指示は merge の許可ではなく、確かめずに merge すると branch protection を迂回するか、user が merge のタイミングを選べなくなる。autonomy ファイルは、user がタイミングを選ぶ代わりに「どこまでなら進めてよいか」を先に決めたもので、動作確認と rollback が書かれているファイルでだけ使う。
