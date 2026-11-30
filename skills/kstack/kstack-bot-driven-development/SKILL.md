@@ -63,6 +63,6 @@ Good: 指摘された PR の branch で直し、--upstack で上の層に伝え�
 
 ## merge
 
-merge は user の明示の指示があるときだけ行う。ただし、merge する PR とその下の層のすべての PR の変更が repo の `.agents/autonomy/` の対象に入り、すべてのファイルが merge までを範囲に書き、`kstack-autonomy` の決まり 2・3 を満たすときは、指示を待たずに `kstack-autonomy` の「merge の前」を終えてから merge する（動作確認は PR ごとに、書いていない agent に実行させる）。1 つでも対象外の層があれば、その層の上で止める。merge する PR（指示があればその PR、autonomy で進むときは範囲に入る最も上の層の PR）とその下の層のすべての PR で `kstack-git` の「PR を merge する」の手順 1〜3（`gh pr ready`、CI、approve と merge できる状態）を確かめてから、`gh stack merge <merge する PR 番号> --squash --yes`（repo が squash を許さなければ許されている方法）で下の層からまとめて merge する。approve や指摘の解消を merge の許可とみなさない。
+merge は user の明示の指示があるときだけ行う。ただし、merge する PR とその下の層のすべての PR の変更が、`kstack-autonomy` の「merge の前」手順 1 の判定で repo の `.agents/autonomy/` の対象に入り、すべてのファイルが merge までを範囲に書き、`kstack-autonomy` の決まり 2・3 を満たすときは、指示を待たずに `kstack-autonomy` の「merge の前」を終えてから merge する（動作確認は PR ごとに、書いていない agent に実行させる）。1 つでも対象外の層があれば、その層の上で止める。merge する PR（指示があればその PR、autonomy で進むときは範囲に入る最も上の層の PR）とその下の層のすべての PR で `kstack-git` の「PR を merge する」の手順 1〜3（`gh pr ready`、CI、approve と merge できる状態）を確かめてから、`gh stack merge <merge する PR 番号> --squash --yes`（repo が squash を許さなければ許されている方法）で下の層からまとめて merge する。approve や指摘の解消を merge の許可とみなさない。
 
 なぜ: `gh stack merge` は draft でないことしか事前に確かめず、指定した PR より下の層をすべて一度に merge する。確かめずに実行すると、CI や approve を確かめていない下の層まで default branch に入る。autonomy の範囲も層ごとに違い得るので、下の層に範囲外が 1 つでもあれば、その層を飛ばして上だけを merge しない（`gh stack merge` は下をまとめて入れるので、上だけを入れる手段が無い）。

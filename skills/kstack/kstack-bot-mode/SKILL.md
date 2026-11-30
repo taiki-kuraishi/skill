@@ -69,7 +69,7 @@ Good: 目的とフェーズの一覧・最初のフェーズの設計を送り�
 
 ## agent の使い方
 
-root は、依頼元とのやりとりと判断だけを持つ。手を動かす作業（コードの変更、コマンド、ブラウザ、本番の確認）は worker か subagent に渡す。自分の作業の判定（review を省けるか、autonomy の範囲に入るか、直ったか）は、書いていない fresh-context の agent にさせ、root は覆さない。worker への依頼は、6 つの SKILL.md（この SKILL、`kstack-playbooks`、`kstack-bot-driven-development`、`kstack-root-driven-development`、`kstack-git`、`kstack-autonomy`）の absolute path と「全文読んでから始める」、PR を作った後に `kstack-git`「PR の作り方」手順 6・7 の reviewer に体裁を確かめさせることから書き始める。PR を開いた session が、merge できる状態になるまでその PR を持つ。
+bot の session（root）は、依頼元とのやりとりと判断だけを持ち、手を動かす作業（コードの変更、コマンド、ブラウザ、本番の確認）は worker か subagent に渡す（フローごと渡された worker の中では、root-driven のとおりその worker が root として編集を持つ）。自分の作業の判定（review を省けるか、autonomy の範囲に入るか、直ったか）は、書いていない fresh-context の agent にさせ、root は覆さない。worker への依頼は、6 つの SKILL.md（この SKILL、`kstack-playbooks`、`kstack-bot-driven-development`、`kstack-root-driven-development`、`kstack-git`、`kstack-autonomy`）の absolute path と「全文読んでから始める」、PR を作った後に `kstack-git`「PR の作り方」手順 6・7 の reviewer に体裁を確かめさせることから書き始める。PR を開いた session が、merge できる状態になるまでその PR を持つ。
 
 ```text
 Bad:  担当の worker がいるのに、root が本番画面を開いて確かめる / 自分の PR が範囲に入ると自分で決めて merge する / worker に「#45 の bug を直して」とだけ送る
