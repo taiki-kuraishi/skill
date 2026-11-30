@@ -152,6 +152,8 @@ await expect(page).toHaveScreenshot();
 
 VRT の手順は「API の応答などの前提データを用意し、`page.goto` で URL を開き、撮影状態を待って撮る」だけにする。表示を変えたいときは、URL（path・query）か前提データを変える。`click`・`fill`・`hover`・`press` などで画面を操作して辿り着く状態（開いたメニュー、ダイアログ、入力途中のフォーム）は撮らない。
 
+storage が満杯の状態のように API の応答で作れない前提は、`page.goto` の前に CDP で作る。`page.context().newCDPSession(page)` で取った session に、`origin` と小さな `quotaSize` を付けて `Storage.overrideQuotaForOrigin` を送ると、その origin の storage への書き込みが容量不足で失敗する。`quotaSize` は 1 以上にする（0 では override にならない）。override した quota は `navigator.storage.estimate()` に出ないので、推定容量を表示する要素は `mask` する。
+
 ```ts
 // Bad: ボタンを押して 2 ページ目を表示してから撮っている
 test("media page 2", async ({ page }) => {

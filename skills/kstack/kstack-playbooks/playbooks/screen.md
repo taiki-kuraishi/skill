@@ -15,7 +15,7 @@
 4. view と hook を書く（`kstack-react`）
 5. URL の state をつなぐ（`kstack-nuqs`）
 6. VRT と E2E を分けて足す（`kstack-playwright`）。完了条件: 手順 1 の表示状態ごとに VRT が、URL の変化ごとに E2E がある
-7. 実物で確かめる。repo の mise task か package.json の script で dev server を起動し、手順 1 の path を開いて表示を見る。起動できなければ、そこで止まって聞く。テストは subagent に流させる
+7. 実物で確かめる。手順 1 の path と表示状態を `kstack-browse-check` で確かめる。dev server を起動できなければ、そこで止まって聞く。テストは subagent に流させる
 8. user review に出す。画面の変更は `kstack-review-exemption` の「UI が変わらない」を満たさないので、user review を省かない。bot 以外は `kstack-review-request` の「live review で起動する」で依頼する。bot は画面ごとに draft PR を出して止まり、次の画面へは user の承認の後に進む。`kstack-bot-driven-development` の「答えを待たずに次のフェーズへ進む」より、この playbook を優先する
 
 ```text

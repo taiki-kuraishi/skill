@@ -1,6 +1,6 @@
 ---
 name: kstack-layerd-architecture
-description: レイヤードアーキテクチャ（client / repository / use case / service / utils・libs）で TypeScript の class やファイルを書く・修正する・レビューするときの規約。各層の責務と置き場所の判断、層のファイルを class で書きモジュール直下に独立した関数を置かないこと（class 専用の処理は private method、共有処理は utils・libs へ移す）、外部 API・SDK を呼ぶ client の設計（API key・timeout の隠蔽、エラーの値化、レスポンスの parse、endpoint と method の 1 対 1）、DB の repository の設計（1 table 1 repository、join 時の命名、transaction を持たない、1 query 1 method）、use case の execute への集約と Result.gen による合成、use case の処理の流れを step 番号付きの doc comment と本文の Step N コメントで書くこと、Cloudflare Workflow の step と use case の対応、service・utils・libs を作ってよい条件を扱う。client・repository・usecase・steps・service・utils・libs の新規作成やメソッド追加、ヘルパー関数の置き場所に迷う場面、レビュー指摘への対応では必ず使用すること。
+description: レイヤードアーキテクチャ（client / repository / use case / service / utils・libs）で TypeScript の class やファイルを書く・修正する・レビューするときの規約。各層の責務と置き場所の判断、層のファイルを class で書きモジュール直下に独立した関数を置かないこと（class 専用の処理は private method、共有処理は utils・libs へ移す）、外部 API・SDK を呼ぶ client の設計（API key・timeout の隠蔽、エラーの値化、レスポンスの parse、endpoint と method の 1 対 1）、DB の repository の設計（1 table 1 repository、join 時の命名、transaction を持たない、1 query 1 method）、use case の execute への集約と Result.gen による合成、use case が別の use case を受け取らないこと、use case の処理の流れを step 番号付きの doc comment と本文の Step N コメントで書くこと、Cloudflare Workflow の step と use case の対応、service・utils・libs を作ってよい条件を扱う。client・repository・usecase・steps・service・utils・libs の新規作成やメソッド追加、ヘルパー関数の置き場所に迷う場面、レビュー指摘への対応では必ず使用すること。
 ---
 
 # kstack-layerd-architecture
@@ -91,7 +91,7 @@ class UserRepository {
 
 ## use case は execute だけを持ち、分岐と呼び出しだけを書く
 
-公開 method は `execute` 1 つ。中身は `if` / `for` による client・repository の呼び出しと `Result.gen` での合成だけにする。private method や計算処理が欲しくなったら、それは client / repository の method か別の use case に移す。業務上の 1 ユースケースに 1 class、Cloudflare Workflow では 1 step に 1 use case を対応させる。
+公開 method は `execute` 1 つ。中身は `if` / `for` による client・repository の呼び出しと `Result.gen` での合成だけにする。private method や計算処理が欲しくなったら、それは client / repository の method に移すか、下の「service・utils・libs は最後の手段」の条件で service・utils に移す。別の use case を constructor で受け取って呼ばない。手順を再利用したいときも同じ client / repository を受け取り、step を自分の `execute` に書く。業務上の 1 ユースケースに 1 class、Cloudflare Workflow では 1 step に 1 use case を対応させる。
 
 ```ts
 // Bad: 外部呼び出しを private method に抱え、複数の操作を 1 class に詰める
@@ -109,7 +109,7 @@ class LaunchMirrorUseCase {
 }
 ```
 
-なぜ: use case は「1 つの操作」の入口で、読めば業務の手順が分かる状態に保ちたい。I/O を client / repository に寄せれば use case は依存を差し替えるだけでテストでき、Workflow の step とも 1 対 1 で retry の単位が揃う。
+なぜ: use case は「1 つの操作」の入口で、読めば業務の手順が分かる状態に保ちたい。I/O を client / repository に寄せれば use case は依存を差し替えるだけでテストでき、Workflow の step とも 1 対 1 で retry の単位が揃う。use case が別の use case を呼ぶと、1 つの操作の手順が 2 つの class に分かれ、step の doc を 1 か所で読めなくなる。
 
 ## use case の処理は step 番号付きの doc と step コメントで書く
 
