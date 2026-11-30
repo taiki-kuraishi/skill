@@ -46,8 +46,10 @@ run = [
 ]
 
 [tasks.skill-bench]
-description = "Benchmark kstack SKILLs on their evals, with and without the SKILL"
-run = "bun packages/skill-bench/src/skill-bench.ts"
+description = "Benchmark kstack SKILLs on their evals with promptfoo, with and without the SKILL"
+dir = "evals"
+# 採点の model へは、omp の bifrost provider と同じ virtual key で Bifrost に繋ぐ。落ちた test があっても task は成功にし、結果は出力で見る
+run = 'BIFROST_VIRTUAL_KEY="$(cat ~/.config/bifrost/virtual-key)" BIFROST_BASE_URL="${BIFROST_BASE_URL:-http://bifrost.bifrost.svc.cluster.local:8080/v1}" PROMPTFOO_FAILED_TEST_EXIT_CODE=0 bunx promptfoo@0.126.0 eval --repeat 3 --no-cache'
 
 [tasks.review-inbox]
 description = "Start the resident review-inbox root session"

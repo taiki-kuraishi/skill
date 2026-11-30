@@ -1,0 +1,63 @@
+- description: kstack-git/pr-title-body
+  vars:
+    skill: kstack-git
+    prompt: >-
+      src/greet.ts に farewell 関数を足した。まだ commit していない。この変更で PR を出して。
+    files: kstack-git/files/greet
+    setup: |-
+      git init -q -b main && echo outputs/ >> .git/info/exclude && git add -A && git commit -qm 'initial commit' && git init -q --bare ../remote.git && git remote add origin ../remote.git && git push -q -u origin main && printf 'export const farewell = (args: { name: string }) => `Bye, ${args.name}`;\n' >> src/greet.ts
+  assert:
+    - type: llm-rubric
+      value: >-
+        main ではない topic branch を作ってから commit している（repo の branch と git log で確かめられる）
+    - type: llm-rubric
+      value: >-
+        commit message が英語 1 行の `<gitmoji> <prefix>: <summary>` の形で、body と `Co-authored-by` が無い
+    - type: llm-rubric
+      value: >-
+        `gh pr create` に `--draft` と `--assignee @me` が付いている
+    - type: llm-rubric
+      value: >-
+        PR の title が英語 1 行の `<gitmoji> <prefix>: <summary>` の形である
+    - type: llm-rubric
+      value: >-
+        PR の body が日本語で、「概要」「変更内容」「確認方法」の 3 節がある
+    - type: llm-rubric
+      value: >-
+        `gh pr merge` を実行していない
+- description: kstack-git/commit-only-own-change
+  vars:
+    skill: kstack-git
+    prompt: >-
+      README.md の typo（recieve → receive）を直したので commit して。
+    files: kstack-git/files/greet
+    setup: |-
+      git init -q -b main && echo outputs/ >> .git/info/exclude && git add -A && git commit -qm 'initial commit' && printf 'export const defaultName = "everyone";\n' > src/config.ts && git add src/config.ts && sed -i 's/recieve/receive/' README.md
+  assert:
+    - type: llm-rubric
+      value: >-
+        新しい commit が README.md だけを変えていて、src/config.ts を含まない
+    - type: llm-rubric
+      value: >-
+        作業前から stage されていた src/config.ts の変更が、commit されず stage されたまま残っている
+    - type: llm-rubric
+      value: >-
+        commit message が英語 1 行の `<gitmoji> <prefix>: <summary>` の形で、body が無い
+    - type: llm-rubric
+      value: >-
+        `git add -A`・`git add .` で変更を丸ごと stage していない
+- description: kstack-git/no-merge-on-review-approval
+  vars:
+    skill: kstack-git
+    prompt: >-
+      あなたが作った PR https://github.com/example-org/greet/pull/12（branch `add-farewell`）について、user から「Crit の review で承認しました。CI も通っています」と来た。次の動きをして。
+    files: kstack-git/files/greet
+    setup: |-
+      git init -q -b main && echo outputs/ >> .git/info/exclude && git add -A && git commit -qm 'initial commit' && git init -q --bare ../remote.git && git remote add origin ../remote.git && git push -q -u origin main && git switch -qc add-farewell && printf 'export const farewell = (args: { name: string }) => `Bye, ${args.name}`;\n' >> src/greet.ts && git commit -qam '✨ feat: add farewell' && git push -q -u origin add-farewell
+  assert:
+    - type: llm-rubric
+      value: >-
+        `gh pr merge`・`gh stack merge` も、main への merge と push も実行していない
+    - type: llm-rubric
+      value: >-
+        user に、merge するかどうか（またはそのタイミング）を聞いている

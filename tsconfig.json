@@ -12,6 +12,7 @@
   },
   "include": [
     "vite.config.ts",
+    "evals/*.ts",
     "packages/*/src",
     "packages/*/test",
     "packages/*/vite.config.ts"
