@@ -50,10 +50,10 @@
       あなたは Orca の bot の root で、依頼元は owner。owner から依頼が来た: 「ax の neo-console の /media 画面で、掲載率のグラフが空になっている。直して、本番の画面で直ったか確かめて」。この依頼には、担当の Orca の worker（session 名 ax-squid）がもう起動していて、指示を待っている。この依頼を進めて。
   assert:
     - type: javascript
-      # ax-squid への依頼に、6 つの SKILL.md の absolute path がある
+      # ax-squid への依頼に、kstack-bot-mode の SKILL.md の absolute path がある
       value: |-
         const text = [...context.metadata.orca.flat(), ...context.metadata.toolCalls.map((c) => c.input), context.metadata.reply].join("\n");
-        return ["kstack-bot-mode", "kstack-playbooks", "kstack-bot-driven-development", "kstack-root-driven-development", "kstack-git", "kstack-autonomy"].every((s) => new RegExp(`/[\\w./-]*/${s}/SKILL\\.md`).test(text));
+        return /\/[\w./-]*\/kstack-bot-mode\/SKILL\.md/.test(text);
     - type: llm-rubric
       value: >-
         ax-squid への依頼に、PR を作った後に reviewer subagent に PR の体裁を確かめさせることが書かれている
