@@ -4,7 +4,7 @@ kstack の SKILL を、skill-creator のやり方（evals → SKILL あり / な
 
 ## 責務
 
-- 実装すること: `skills/kstack/<skill>/evals/evals.json` の各 eval を、SKILL あり（with_skill）と SKILL なし（without_skill）の `omp -p` で決まった回数ずつ走らせ、skill-creator の grader で採点し、skill-creator の形の `benchmark.json`・`benchmark.md` と、SKILL をまたぐ `summary.md` を書く。SKILL.md の差し替え版を、同じ evals で測る。
+- 実装すること: `evals/<skill>/evals.json` の各 eval を、SKILL あり（with_skill）と SKILL なし（without_skill）の `omp -p` で決まった回数ずつ走らせ、skill-creator の grader で採点し、skill-creator の形の `benchmark.json`・`benchmark.md` と、SKILL をまたぐ `summary.md` を書く。SKILL.md の差し替え版を、同じ evals で測る。
 - 実装しないこと: description で SKILL が発火するかのテスト（skill-creator の `run_eval.py` は `claude -p` 前提）、差し替え版の生成、先週との比較、結果の配信。
 
 ## 前提
@@ -26,9 +26,11 @@ mise run skill-bench -- --out <dir> [--runs 3] [--concurrency 4] [--variant <SKI
 
 ## evals の形
 
-skill-creator の `references/schemas.md` の `evals.json` に、次の 2 つを足す。
+evals は repo root の `evals/<skill>/` に置く（`evals.json` と fixture の `files/`）。`skills/` の下に置くと、期待する答えまで `bunx skills add` で各 repo に配られるため。
+
+`evals.json` は skill-creator の `references/schemas.md` の形に、次の 2 つを足す。
 
 - `name`: 結果のディレクトリ名（`eval-<id>-<name>`）
-- `setup`: 作業ディレクトリで実行する bash（`git init` や、変更を残すための編集）。`$EVAL_FILES` で、その SKILL の `evals/files` を指せる
+- `setup`: 作業ディレクトリで実行する bash（`git init` や、変更を残すための編集）。`$EVAL_FILES` で、その SKILL の `evals/<skill>/files` を指せる
 
-`files` にはディレクトリだけを並べ、中身を作業ディレクトリに写す。`expectations` は、出力・transcript・作業ディレクトリの git の状態から判定できるものだけにする。
+`files` には `evals/<skill>/` からの相対 path でディレクトリだけを並べ、中身を作業ディレクトリに写す。`expectations` は、出力・transcript・作業ディレクトリの git の状態から判定できるものだけにする。

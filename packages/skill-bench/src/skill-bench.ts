@@ -25,7 +25,7 @@ interface OmpEvent {
 
 interface Job {
   skill: string;
-  skillDir: string;
+  evalsDir: string;
   evalCase: EvalCase;
   configuration: string;
   invoked: boolean;
@@ -78,11 +78,7 @@ const out = path.resolve(cli.values.out);
 const workspace = path.join(out, new Date().toISOString().replaceAll(":", "-").slice(0, 19));
 const scratch = await mkdtemp(path.join(tmpdir(), "skill-bench-"));
 const skillsRoot = path.join(scratch, "skills");
-// 期待する答えを含む evals は、with_skill の run から読める SKILL の写しに入れない
-await cp(path.join(repoRoot, "skills/kstack"), skillsRoot, {
-  recursive: true,
-  filter: (source) => path.basename(source) !== "evals",
-});
+await cp(path.join(repoRoot, "skills/kstack"), skillsRoot, { recursive: true });
 
 for (const variant of cli.values.variant) {
   const text = await readFile(variant, "utf8");
@@ -157,11 +153,11 @@ const runJob = async (job: Job) => {
   }
 
   for (const directory of job.evalCase.files ?? []) {
-    await cp(path.join(job.skillDir, directory), cwd, { recursive: true });
+    await cp(path.join(job.evalsDir, directory), cwd, { recursive: true });
   }
   const setup = Bun.spawn(["bash", "-euo", "pipefail", "-c", job.evalCase.setup ?? "true"], {
     cwd,
-    env: { ...process.env, ...gitEnv, EVAL_FILES: path.join(job.skillDir, "evals/files") },
+    env: { ...process.env, ...gitEnv, EVAL_FILES: path.join(job.evalsDir, "files") },
     stdout: "ignore",
     stderr: "inherit",
   });
@@ -276,9 +272,9 @@ const runNumbers = Array.from({ length: runs }, (_, index) => index + 1);
 const jobs: Job[] = [];
 
 for (const skill of cli.positionals) {
-  const skillDir = path.join(repoRoot, "skills/kstack", skill);
+  const evalsDir = path.join(repoRoot, "evals", skill);
   const evals: EvalCase[] = JSON.parse(
-    await readFile(path.join(skillDir, "evals/evals.json"), "utf8"),
+    await readFile(path.join(evalsDir, "evals.json"), "utf8"),
   ).evals;
   const skillText = await readFile(path.join(skillsRoot, skill, "SKILL.md"), "utf8");
   const invoked = /^disable-model-invocation:\s*true/mu.test(skillText);
@@ -329,7 +325,7 @@ User: `;
       ...configurations.flatMap((configuration) =>
         runNumbers.map((run) => ({
           skill,
-          skillDir,
+          evalsDir,
           evalCase,
           configuration: configuration.name,
           invoked: configuration.invoked,

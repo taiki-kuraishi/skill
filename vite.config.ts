@@ -5,15 +5,11 @@ export default defineConfig({
   lint: {
     extends: [typescript],
     // 規約に沿うかを測る題材なので、eval の fixture は規約の lint に通さない
-    ignorePatterns: ["**/dist/**", "skills/**/evals/files/**"],
+    ignorePatterns: ["**/dist/**", "evals/*/files/**"],
   },
   fmt: {
     // Both formatters would rewrite these files and disagree on the result
-    ignorePatterns: [
-      "**/*.{md,json,jsonc,yml,yaml,toml}",
-      "**/dist/**",
-      "skills/**/evals/files/**",
-    ],
+    ignorePatterns: ["**/*.{md,json,jsonc,yml,yaml,toml}", "**/dist/**", "evals/*/files/**"],
   },
   run: {
     tasks: {
