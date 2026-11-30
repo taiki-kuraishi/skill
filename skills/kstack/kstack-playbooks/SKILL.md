@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # kstack-playbooks
 
-kstack の playbook は、この SKILL.md と同じディレクトリの `playbooks/<名前>.md` にある。作業する repo の `.agents/playbooks/*.md` は repo の playbook で、同じ名前の kstack の playbook の代わりに使う。振り分けと回し方は `kstack-agent-mode`・`kstack-bot-mode` に従う。
+kstack の playbook は、この SKILL.md と同じディレクトリの `playbooks/<名前>.md` にある。作業する repo の `.agents/playbooks/*.md` は repo の playbook で、同じ名前の kstack の playbook の代わりに使う。
 
 ## 書くもの・書かないもの
 

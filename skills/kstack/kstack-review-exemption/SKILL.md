@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # kstack-review-exemption
 
-`kstack-agent-mode`・`kstack-bot-mode` の「フェーズ」で、user review を省けるかを決める。kstack SKILL に書き方が決まっているコードは、規約との突き合わせを 3 つの review（`kstack-skill-review`・`kstack-drift-review`・`ponytail-review`）が受け持ち、playbook の手順（再現・原因の確かめ・同じ方法での確認）が変更の正しさを決めているので、user が同じことを見直さなくてよい。
+`kstack-agent-mode`・`kstack-bot-mode` で、user review を省けるかを決める。kstack SKILL に書き方が決まっているコードは、規約との突き合わせを 3 つの review（`kstack-skill-review`・`kstack-drift-review`・`ponytail-review`）が受け持ち、playbook の手順（再現・原因の確かめ・同じ方法での確認）が変更の正しさを決めているので、user が同じことを見直さなくてよい。
 
 ## user review を省けるフェーズ
 

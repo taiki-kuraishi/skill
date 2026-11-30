@@ -18,7 +18,7 @@ user が原則の名前で指示したら（「実物で確かめるでやり直
 - **前提を疑う** — 同じ前提に立つ修正が 2 回失敗したら、3 回目を書く前にその前提を 1 文で書き、前提そのものを確かめる
 - **足す前に削る** — 完了条件を満たす最小の変更にする。使われていないコードや重複を先に消し、頼まれていない汎用化・設定・抽象を足さない
 - **検証できる単位で進める** — 1 つ変えたら確かめてから次へ進む
-- **戻せる作業は止まらない** — 調査や手元の編集のように戻せる作業は、聞かずに進めて結果と理由を示す。merge・deploy・データの削除・force-push・外部への送信は、user の明示の指示があるときだけ行う（repo の `.agents/autonomy/<対象>.md` の範囲に入る merge と、そのファイルに方法と条件がある rollback は、そのファイルを指示として行う）
+- **戻せる作業は止まらない** — 調査や手元の編集のように戻せる作業は、聞かずに進めて結果と理由を示す。merge・deploy・データの削除・force-push・外部への送信は、user の明示の指示があるときだけ行う（repo の `.agents/autonomy/<対象>.md` の範囲に入る merge と、そのファイルに方法と条件がある rollback は、そのファイルを指示として行う）。commit・push・PR を出す時機は下の「フェーズ」に従う
 - **同じ指摘は構造にする** — 同じ指摘を 2 回受けたら、SKILL への追記か lint にする案を報告に添える。文章の指示を増やすより、守らないと落ちる形の方が効く
 
 なぜ: 原則と変えた判断を対で書けば、user はどの判断が気に入らないかを原則の名前で言える。
@@ -45,7 +45,7 @@ Bad: テストの期待値を変えるかを聞いて、返事が来るまで止
 Good: 期待値を変えない案で進め、変える案と代償を PR の `未解決事項` に書き、その PR は user review に出す
 ```
 
-なぜ: user review を省けるのは、手順と書き方が SKILL と playbook で決まっているからである。決まっていない判断は PR に残せば、user は後から PR で覆せる。
+なぜ: 決まっていない判断は PR に残せば、user は後から PR で覆せる。
 
 ## 通知
 
@@ -75,7 +75,7 @@ Good: 「目的: omp の browser を使わせず browse に誘導する。最小
 2. フェーズは `kstack-worktree-diff` の deploy の単位で、単独で検証・review できる最小の成果で区切り、その成果に要る呼び出し元・テスト・fixture・設定・export の更新を同じフェーズに入れる。順序は依存関係で決め、未実装の stub だけをフェーズの成果にしない。依頼にも playbook の手順にも無い文書（README.md・AGENTS.md・docs/）の変更は、review で見つかった古い文書も含め、実装のフェーズに入れず、実装の後に文書だけのフェーズの PR にする。文書の PR は user review を省かない
 3. 編集は root（フローごと任された worker）が行う。test suite・build・lint・再現・動作確認は、要るときは短くても subagent に実行させ、root は結果だけを解釈する。format・install・生成・snapshot の更新のような短い書き換えコマンドは root が実行し、終了コードとエラーだけを見る（snapshot の更新後の差分の確認は subagent に回す）
 4. 実装が終わったら PR を出す前に 1 回だけ（playbook の作業でも省かない）、`kstack-skill-review`・`kstack-drift-review`・`ponytail-review` を使う subagent 3 つに、フェーズで変えたファイルと範囲を示して並行に review させる（以下「3 つの review」）。SKILL を呼べない subagent には SKILL.md の path を渡し、報告はその SKILL の形式にさせる。直すのは root。drift-review の指摘は文書と実装のどちらに合わせるかをフェーズの要件で決め、古い文書は手順 2 の文書のフェーズに回す。合意した要件を削る・既存パターンから外れる指摘、要件で決まらない drift-review の指摘、直さない指摘、`ponytail-review` が環境に無いことは、理由を PR の `未解決事項` に書く。直して挙動が変わり得るなら、検証を subagent に出し直す
-5. `kstack-git` の「stack に積む」で draft PR を出し、body の `確認方法` に 3 つの review で直したことを、残った判断は最後に `未解決事項` 節を足して書き、URL を通知する。承認を待たずに、分かったことで一覧を直して手順 1 に戻る。一覧に残りが無ければ、全 PR の URL を下の層から並べる（merge 待ちの報告で、完了の報告ではない）
+5. `kstack-git` の「stack に積む」で draft PR を出し、body の `確認方法` に 3 つの review で直したこと（user review を省いたときは `kstack-review-exemption` の記録も）を、残った判断は最後に `未解決事項` 節を足して書き、URL を通知する。承認を待たずに、分かったことで一覧を直して手順 1 に戻る。一覧に残りが無ければ、全 PR の URL を下の層から並べる（merge 待ちの報告で、完了の報告ではない）
 6. 自分の PR の review の指摘と CI の失敗は、`kstack-git` の「指示なしに修正・再 push しない」に代えて、指示を待たずに `kstack-git` の「stack に積む」手順 3 でそのフェーズの branch で直す。作業中のフェーズの差分を持ったまま branch を切り替えず、そのフェーズの PR を出してから対応する
 
 ```text
@@ -98,7 +98,7 @@ Good: フェーズごとに PR を出して URL を伝え、そのまま次の�
 
 ## merge と完了
 
-user review を省いた PR も draft のまま出す。merge は `kstack-git` の「PR を merge する」に従い、変えた path が repo の `.agents/autonomy/` の対象なら `kstack-autonomy` の「merge の前」を終えて merge し、対象でなければ user の明示の指示を待つ。
+merge は `kstack-git` の「PR を merge する」に従い、変えた path が repo の `.agents/autonomy/` の対象なら `kstack-autonomy` の「merge の前」を終えて merge し、対象でなければ user の明示の指示を待つ。
 
 PR の変更を含む依頼では、通知の完了条件を、依頼元が求める結果を merge と反映の後の状態で書く。別の session に任せるときは、その session の完了条件を merge できる状態までにし、merge の後の確認は bot が行う。依頼元への完了の報告と、進捗の記録（Orca の Item など）を完了にする操作は、完了条件を自分で確かめた後か、依頼元が完了にしてよいと言ったときだけ行う。完了条件に依頼元の作業（merge、投稿など）が残っていれば、その作業を待っている状態にする。待ちにするときは、何が起きたら誰が何をするかを書き、依頼の一部を切り出したら元の記録にそう書く。autonomy の範囲で merge まで進めたときは、`kstack-autonomy` の「deploy の後」の判定を終えてから完了にする（「確認できない」が残ったら、その旨を添えて完了にする）。
 
@@ -122,7 +122,7 @@ Good: 目的とフェーズの一覧・最初のフェーズの設計を送り�
 
 ## agent の使い方
 
-bot の session（root）は、依頼元とのやりとりと判断だけを持ち、手を動かす作業（コードの変更、コマンド、ブラウザ、本番の確認）は worker か subagent に渡す。自分の作業の判定（review を省けるか、autonomy の範囲に入るか、直ったか）は、書いていない fresh-context の agent にさせ、root は覆さない。PR を開いた session が、merge できる状態になるまでその PR を持つ。
+bot の session（root）は、依頼元とのやりとりと判断だけを持ち、手を動かす作業（コードの変更、コマンド、ブラウザ、本番の確認）は worker か subagent に渡す（フローごと任された worker は、その中で root として編集を持つ）。自分の作業の判定（review を省けるか、autonomy の範囲に入るか、直ったか）は、書いていない fresh-context の agent にさせ、root は覆さない。PR を開いた session が、merge できる状態になるまでその PR を持つ。
 
 - worker への依頼は、この SKILL.md の absolute path と「全文読んでから始める」、PR を作った後に `kstack-git`「PR の作り方」手順 6・7 の reviewer に体裁を確かめさせることから書き始める
 - subagent への依頼には `目的 / 背景 / cwd / 対象範囲 / read-only 境界 / 完了条件 / 必要な証拠 / 報告形式` を書く。頼むのは事実の収集・検証と 3 つの review だけにし、案の比較・おすすめは頼まない。read-only は agent 名でなく dispatch の権限境界として明示し、subagent に編集・stage・commit・質問をさせない。コマンドが要る証拠は shell を持つ agent に出す（Pi の `scout` は shell を持たない）。subagent を起動できなければ、そのエラーを依頼元に送り、root が黙って代行しない

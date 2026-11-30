@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # kstack-verification-guided-development
 
-user が読むのは定理の主張と HTTP の口だけにする。証明が主張を満たすかは Dafny が、実装がモデルと同じに動くかは突き合わせ（fast-check による差分テスト）が判定する。フェーズの切り出し・user review gate・commit は `kstack-agent-mode` の「フェーズ」に従い、この SKILL は「誰が何を書くか」と「gate で何を見せるか」だけを置き換える。bot は gate で聞かず、判断と user に決めてほしいことをフェーズの PR の `未解決事項` に書いて進み、`kstack-review-request`（Crit）は使わない。
+user が読むのは定理の主張と HTTP の口だけにする。証明が主張を満たすかは Dafny が、実装がモデルと同じに動くかは突き合わせ（fast-check による差分テスト）が判定する。フェーズの切り出し・user review gate・commit は `kstack-agent-mode` の「フェーズ」に従い、この SKILL は「誰が何を書くか」と「gate で何を見せるか」だけを置き換える。bot は gate で聞かず、判断と user に決めてほしいことをフェーズの PR の `未解決事項` に書いて進み、`kstack-review-request`（Crit）は使わない。gate の承認を求める完了条件は、PR を出して commit したことで満たし、主張のフェーズの commit を「承認済み commit」とする。
 
 ## 使う場面
 

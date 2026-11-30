@@ -83,8 +83,8 @@ Good: push した SHA の CI を完了まで監視し、成功・失敗と実行
 フェーズごとの PR（`kstack-bot-mode`）は gh stack で積む。手順 1・2・5 の代わりに次を行い、手順 3・4・6・7 はそのまま使う。
 
 1. フェーズの実装を始める前に branch を作る。最初のフェーズは `git fetch origin <default branch>` のあと `git switch <default branch>` と `git merge --ff-only origin/<default branch>` で手元を進めてから `gh stack init <topic>`、2 つ目からは `gh stack sync` のあと `gh stack add <topic>`（`-m`・`-A` を付けない）。`<topic>` はフェーズの成果を表す kebab-case にする。既に PR のある branch から始めるときは `gh stack init --base <default branch> <その branch>` で取り込み、`gh stack sync` してから `gh stack add` する
-2. 現在のフェーズの変更だけを stage して commit し、`gh stack sync` で default branch を取り込む（conflict すると sync は全 branch を戻して止まるので、`gh stack rebase` で解く）。`gh stack submit --auto` で push して draft PR を作り、`gh pr edit <URL>` で手順 3・4 の title と body にし、`--add-assignee @me` を付ける。手順 6 では base が 1 つ下の層の branch（最初は default branch）かも確かめさせる。CI は上の「push した commit の CI を完了まで監視する」を background job で行い、終わるのを待たずに次のフェーズへ進む
-3. 出した PR を直すときは、`gh stack checkout <PR URL>` で移って直して commit し、`gh stack rebase --upstack` で上の層に伝えて `gh stack push` する（conflict は上の層で解き、`gh stack rebase --continue`）。指摘の PR に直したことを返信し、上の層の PR の説明が古くなったら body に追記する
+2. 現在のフェーズの変更だけを stage し、上の「commit の書き方」で commit して、`gh stack sync` で default branch を取り込む（conflict すると sync は全 branch を戻して止まるので、`gh stack rebase` で解く）。`gh stack submit --auto` で push して draft PR を作り、`gh pr edit <URL>` で手順 3・4 の title と body にし、`--add-assignee @me` を付ける。手順 6 では base が 1 つ下の層の branch（最初は default branch）かも確かめさせる。CI は上の「push した commit の CI を完了まで監視する」を background job で行い、終わるのを待たずに次のフェーズへ進む
+3. 出した PR を直すときは、`gh stack checkout <PR URL>` で移って直し、上の「commit の書き方」で commit して、`gh stack rebase --upstack` で上の層に伝えて `gh stack push` する（conflict は上の層で解き、`gh stack rebase --continue`）。指摘の PR に直したことを返信し、上の層の PR の説明が古くなったら body に追記する
 
 `gh stack sync` は stack の branch をすべて rebase して force push する（`--force-with-lease --atomic`）。自分の stack では、原則「戻せる作業は止まらない」の force-push の例外として指示を待たずに行う。
 
