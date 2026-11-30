@@ -43,7 +43,7 @@ Good: 開発フローは kstack-review-request に対象と証拠を渡し、そ
 2. **session を選ぶ** — 同じ対象で自分が管理する session があれば `--session <id>` で再利用する。所有者や対象が不明な session は、停止や重複起動の前に窓口を確認する
 3. **起動して依頼する** — 下の「公開 URL で起動する」で起動し、`できるようになったこと / 変更ファイル / 検証と証拠 / 未解決事項` と `REVIEW_URL` を日本語で書いて、コメントを書き Finish Review を押すよう頼む
 4. **結果を受け取る** — review 待ちの todo を block にして turn を終え、job の終了を待つ。結果は `skill://crit` の手順で読む。Finish Review 以外の終了は中断として user に報告し、再開の意思を確認する。失敗・中断・結果未受領は承認ではない
-5. **指摘に応える** — `approved: false` なら、未解決の指摘をすべて呼び出し元のフローで修正・再検証し、`skill://crit-cli` に従って各指摘へ `--session <id> --reply-to` で返信する（`--author 'root'`）。子が実装するフローでは、root が指摘を子に渡し、対応結果と返信文を受け取って返信する。自分で resolve しない
+5. **指摘に応える** — `approved: false` なら、終了時の出力は新しい返信を省くことがあるので、`skill://crit-cli` の手順で comments を返信まで全件読み、返信が無いまま持ち越された指摘も未解決として扱う。未解決の指摘をすべて呼び出し元のフローで修正・再検証し、`skill://crit-cli` に従って各指摘へ `--session <id> --reply-to` で返信する（`--author 'root'`）。子が実装するフローでは、root が指摘を子に渡し、対応結果と返信文を受け取って返信する。自分で resolve しない
 6. **再レビューする** — 同じ session を background job で再開し、`REVIEW_URL` を再掲して手順 4 に戻る。待っている間に daemon が落ちていることがあるので、URL を出し直す前に `crit status --json` で記録した session が動いているかを確かめ、止まっていれば同じ `--session <id>` で新しい `PORT` に起動し直して、新しい `REVIEW_URL` を伝える
 7. **承認して閉じる** — `approved: true` を承認として呼び出し元へ返す。daemon が残っていれば、自分が起動した session の PID だけを止める
 
@@ -68,7 +68,7 @@ network_args=(--no-open -p <PORT>)
 crit "${network_args[@]}" <対象の引数>
 ```
 
-`<対象の引数>` は、未コミット差分を review するとき `--base-branch HEAD` にする。引数なしの `crit` は topic branch で default branch との branch diff を既定にするので、承認後に commit した前のフェーズの変更まで review に出る。`HEAD` を基点にすると、未コミットの今回のフェーズだけが出る。PR を review するときは呼び出し元から受け取った PR の対象を渡す。
+`<対象の引数>` は、未コミット差分を review するとき `--base-branch HEAD` にする。引数なしの `crit` は topic branch で default branch との branch diff を既定にするので、承認後に commit した前のフェーズの変更まで review に出る。`HEAD` を基点にすると、未コミットの今回のフェーズだけが出る。ただし未コミットの main の merge では、main から取り込んだ変更も全部出る。解消前に `git diff --name-only --diff-filter=U` で競合したファイルを控え、解消後にそのファイルだけの `git diff HEAD -- <path>` を repo の外に書き出して対象にし、選んだファイルには main 側の変更も残ることを user に伝える。直したら書き出し直す。PR を review するときは呼び出し元から受け取った PR の対象を渡す。
 
 ```text
 Bad: user に http://127.0.0.1:<port> や localhost の URL を渡す / job の出力から URL を拾おうとして待つ / --host（Tailscale の IP を含む）を付けて CRIT_HOST を上書きする
