@@ -1,6 +1,6 @@
 ---
 name: kstack-typescript
-description: TypeScript コードを書く・修正する・レビューするときの規約。ts ファイルや TypeScript の関数・class を扱う場面すべてで使用すること — return 型アノテーションやそのためだけの interface・type を書かず導出に任せること、Promise.all・Promise の then を使わず async/await で逐次展開すること、else を使わない早期 return、if の前の空行、引数・this・env のプロパティを読むためだけに分割代入せず元のオブジェクトから参照すること（型の絞り込みのためでも同じ）、既に名前がある値を短縮のためだけに別名へ移さないこと、class でしか使わない関数を private method にすること、class・error・定数・型が同居するファイルをディレクトリに分けて index.ts から export することなど。コード生成、リファクタリング、ファイル分割、バグ修正、レビュー指摘への対応でも発火させる。
+description: TypeScript コードを書く・修正する・レビューするときの規約。ts ファイルや TypeScript の関数・class を扱う場面すべてで使用すること — return 型アノテーションやそのためだけの interface・type を書かず導出に任せること、Promise.all・Promise の then を使わず async/await で逐次展開すること、else を使わない早期 return、ループの終了条件をヘッダに書き for (;;) を使わないこと、if の前の空行、1 回しか使わない処理を関数化しないこと、引数・this・env のプロパティを読むためだけに分割代入せず元のオブジェクトから参照すること（型の絞り込みのためでも同じ）、既に名前がある値を短縮のためだけに別名へ移さないこと、class でしか使わない関数を private method にすること、class・error・定数・型が同居するファイルをディレクトリに分けて index.ts から export することなど。コード生成、リファクタリング、ファイル分割、バグ修正、レビュー指摘への対応でも発火させる。
 disable-model-invocation: false
 ---
 
@@ -110,6 +110,8 @@ function save(user) {
 
 なぜ: 制御フローを重ねると、処理を読む間に保持する条件が増える。ガード句で不要な経路を先に終わらせると、主処理までの条件を上から追える。
 
+ループの終了条件は `while (attempt <= 5)` や `for (let i = 0; i < 5; i += 1)` のようにヘッダに書き、`for (;;)` や条件を省いた `for` の本文の `break` に埋めない。尽きたときの扱い（`throw lastError` など）はループの後に書く。条件が本文に埋まると、深いネストと同じく、抜ける経路を本文全体から探すことになる。
+
 ## `if` の前には空行を置く
 
 `if` 文の前には、直前の文（別の `if` ブロックを含む）との間に空行を 1 行入れる。ブロックの先頭（`{` の直後）の `if` だけは入れない。`if` にコメントを付けるときはコメントも `if` の一部とみなし、空行はコメントの前に置く。
@@ -198,6 +200,8 @@ const label = user.nickname ?? user.name;
 ```
 
 なぜ: 関数化は重複を減らすための道具で、1 回しか使わない処理に名前を付けると読み手は定義へのジャンプを強いられる。同じ処理が 2 箇所以上ある場合だけ切り出す。
+
+lint の式のネスト上限（`unicorn/max-nested-calls`）に当たったときも関数を切り出さず、内側の値を `const` に置いてから使う（arrow の式本体は block 本体にして `return` する）。例外として、種類の違う batch を受ける Worker の入口（Cloudflare Queues の `queue()` など）は振り分けだけにし、種類ごとの処理を同じファイル最上位の非 export 関数に置く。
 
 ## 各メソッドで繰り返す依存の生成は constructor に置く
 
