@@ -46,6 +46,6 @@ baseline は版によらないので、差し替え版と元の版だけを比�
 - `skill`: 測る SKILL の名前
 - `prompt`: agent への依頼
 - `files`: 作業ディレクトリに写す fixture のディレクトリ（このディレクトリからの相対 path、無くてもよい）
-- `setup`: 作業ディレクトリで実行する bash（`git init` や、変更を残すための編集）
+- `setup`: 作業ディレクトリで実行する bash（`git init` や、変更を残すための編集）。CI の結果や PR の状態など gh の応答が要る test は、`../bin/gh` を決まった応答を返す script で置き換える。呼び出しは `$(dirname "$(dirname "$0")")/simulated.log` に追記し、grader に見せる
 
 `assert` は、出力・transcript・作業ディレクトリの git の状態から判定できるものだけを `llm-rubric` で書く。test を `skills/` の下に置くと、期待する答えまで `bunx skills add` で各 repo に配られるため、repo root のここに置く。
