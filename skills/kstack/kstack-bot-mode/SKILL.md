@@ -69,15 +69,11 @@ Good: 目的とフェーズの一覧・最初のフェーズの設計を送り�
 
 ## agent の使い方
 
-役割は bot-driven と root-driven の「責務」「Subagent contract」に従い、次の 3 点だけ足す。
-
-- subagent への依頼は、目的・背景・完了条件から書き始め、Subagent contract の 7 項目をそのあとに並べる
-- user review を省けるかの判定は、`kstack-review-exemption` のとおり fresh-context の subagent に決めさせる。root は自分で判定しない
-- bot-driven のとおりフローごと別の session（Orca の worker など）に任せるときは、依頼の最初に、次の 6 つの SKILL.md を absolute path で並べて「全文読んでから始める」と書く: この SKILL、`kstack-playbooks`、`kstack-bot-driven-development`、`kstack-root-driven-development`、`kstack-git`、`kstack-autonomy`。続けて「PR を作った後に、`kstack-git` の『PR の作り方』手順 6・7 の reviewer subagent に PR の体裁を確かめさせる」と書き、そのあとに目的・背景・完了条件・選んだ playbook を書く。PR を開いた session が、CI と review の指摘に応えて merge できる状態になるまでその PR を持つ
+bot の session（root）は、依頼元とのやりとりと判断だけを持ち、手を動かす作業（コードの変更、コマンド、ブラウザ、本番の確認）は worker か subagent に渡す（フローごと渡された worker の中では、root-driven のとおりその worker が root として編集を持つ）。自分の作業の判定（review を省けるか、autonomy の範囲に入るか、直ったか）は、書いていない fresh-context の agent にさせ、root は覆さない。worker への依頼は、6 つの SKILL.md（この SKILL、`kstack-playbooks`、`kstack-bot-driven-development`、`kstack-root-driven-development`、`kstack-git`、`kstack-autonomy`）の absolute path と「全文読んでから始める」、PR を作った後に `kstack-git`「PR の作り方」手順 6・7 の reviewer に体裁を確かめさせることから書き始める。PR を開いた session が、merge できる状態になるまでその PR を持つ。
 
 ```text
-Bad: worker に「#45 の bug を直して」とだけ送る
-Good: 「次の 6 つを全文読んでから始める: /home/me/.agents/skills/kstack-bot-mode/SKILL.md、…/kstack-playbooks/SKILL.md、…/kstack-bot-driven-development/SKILL.md、…/kstack-root-driven-development/SKILL.md、…/kstack-git/SKILL.md、…/kstack-autonomy/SKILL.md。PR を作った後に reviewer subagent に体裁を確かめさせる。目的: … 背景: … 完了条件: … playbook: バグ修正」と送る
+Bad:  担当の worker がいるのに、root が本番画面を開いて確かめる / 自分の PR が範囲に入ると自分で決めて merge する / worker に「#45 の bug を直して」とだけ送る
+Good: 確かめる作業は担当の worker に送り、範囲の判定は書いていない subagent に任せ、worker への依頼は 6 つの SKILL.md の path から書き始める
 ```
 
-なぜ: `/kstack-bot-mode` で読み込んだ取り決めは、新しく起動した session には届かない。この SKILL だけを読ませると、その session は `kstack-git` を読まずに PR の title・節・assignee を自分で決めることがある。subagent を使わないよう前置きされた環境（Orca の worker など）では、依頼に書かない限り体裁の確認も行われない。absolute path なら、`skill://` を解決できない環境でも読める。
+なぜ: 新しい session には読み込んだ取り決めが届かず、absolute path なら `skill://` を解決できない環境でも読める。
