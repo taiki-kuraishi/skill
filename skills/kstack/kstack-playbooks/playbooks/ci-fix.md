@@ -11,7 +11,7 @@
    - 依存を更新した PR → 更新した依存の変更点（release note、型や API の変更）を読んでから次へ進む
    - それ以外 → 次へ進む
 3. 同じ失敗を手元で再現する。完了条件: CI と同じエラーが手元で出ている
-4. その PR の branch で原因を直す。stack の PR は `kstack-bot-driven-development` の「PR の指摘と CI の失敗を直す」で直す。テストの期待値を変える修正と、テストや check を skip・削除する修正は、期待する動きの判断なので、`kstack-playbooks` の「playbook の回し方」の手順 2 で聞く
+4. その PR の branch で原因を直す。stack の PR は `kstack-git` の「stack に積む」手順 3 で直す。テストの期待値を変える修正と、テストや check を skip・削除する修正は、期待する動きの判断なので、mode の「playbook の回し方」の手順 2 で聞く
 5. push し、`kstack-git` の「push した commit の CI を完了まで監視する」で通るまで見る。また落ちたら手順 1 に戻る
 
 ```text

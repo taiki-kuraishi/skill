@@ -6,13 +6,13 @@ disable-model-invocation: true
 
 # kstack-playbook-proposal
 
-`kstack-playbooks` の「作業を終えたら」から読む。user が `/kstack-playbook-proposal` で呼んだときは、その session で終えた作業を対象にする。
+`kstack-agent-mode`・`kstack-bot-mode` の「作業を終えたら」から読む。user が `/kstack-playbook-proposal` で呼んだときは、その session で終えた作業を対象にする。
 
 ## 提案するかを決める
 
 終えた作業が次のどれに当たるかを決める。
 
-1. 依頼が `kstack-playbooks` の「playbook に当たらない依頼」だった → 新しい playbook の候補にする
+1. 依頼が mode の、playbook に当たらない依頼だった → 新しい playbook の候補にする
 2. playbook を使ったが、回し方の手順 2 に当たる判断（`kstack-agent-mode` は user に聞いたもの、`kstack-bot-mode` は PR の `未解決事項` に書いたもの）、手順に無い作業、手順の入れ替えかやり直しがあった → その playbook の直しの候補にする
 3. どちらでもない → 提案しない。報告にも何も書かない
 
@@ -32,8 +32,8 @@ Good: playbook に当たらなかった Worker の削除を終え、動いてい
 
 ## 置き場所を決める
 
-- repo に依らない手順は、kstack の playbook（`taiki-kuraishi/skill` の `skills/kstack/kstack-playbooks/playbooks/`）にする。振り分け表に足す行も一緒に出す
-- その repo でしか決まらない手順は、その repo の `.agents/playbooks/` にする（同じ名前なら kstack の playbook を置き換える。`kstack-playbooks` の「repo の playbook」）
+- repo に依らない手順は、kstack の playbook（`taiki-kuraishi/skill` の `skills/kstack/kstack-playbooks/playbooks/`）にする
+- その repo でしか決まらない手順は、その repo の `.agents/playbooks/` にする（同じ名前なら kstack の playbook を置き換える。`kstack-playbooks`）
 
 ## 下書きを見せる
 
