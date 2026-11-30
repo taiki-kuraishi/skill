@@ -1,6 +1,6 @@
 ---
 name: kstack-bot-mode
-description: bot（Orca の bot など、user と対話しながら作業しない agent）の入口。kstack-bot-driven-development の通知に背景・目的を満たす最小の変更・選んだ playbook か SKILL を足して聞かずに進め、依頼の目的を広げる変更は実行せず提案に留める。kstack-playbooks の原則を使い、依頼を playbook に振り分けて bot-driven の draft PR で進める。PR の変更を含む依頼の完了条件は merge と反映の後の状態で書き、確かめる前に依頼や進捗の記録（Orca の Item など）を完了にしない。記録を待ちにするときは何が起きたら誰が何をするかを書き、依頼の一部を切り出したら元の記録に書く。merge は repo の `.agents/autonomy/` の範囲なら kstack-autonomy に従って行い、範囲外なら指示を待つ。playbook と kstack SKILL で決まっている作業は kstack-review-exemption の判定を通れば user review なしで出し、どの playbook にも当たらない依頼は設計とフェーズを依頼元と確かめてから進める。別の session に任せるときは、依頼の最初に bot-mode・playbooks・bot-driven・root-driven・kstack-git・kstack-autonomy の SKILL.md を absolute path で読ませ、PR を作った後に reviewer subagent で体裁を確かめるよう書く
+description: bot（Orca の bot など、user と対話しながら作業しない agent）の入口。kstack-bot-driven-development の通知に背景・目的を満たす最小の変更・選んだ playbook か SKILL を足して聞かずに進め、依頼の目的を広げる変更は実行せず提案に留める。kstack-playbooks の原則を使い、依頼を playbook に振り分けて bot-driven の draft PR で進める。PR の変更を含む依頼の完了条件は merge と反映の後の状態で書き、確かめる前に依頼や進捗の記録（Orca の Item など）を完了にしない。待ちには何が起きたら誰が何をするかを書く。merge は repo の `.agents/autonomy/` の範囲なら kstack-autonomy に従って行い、範囲外なら指示を待つ。playbook と kstack SKILL で決まっている作業は kstack-review-exemption の判定を通れば user review なしで出し、どの playbook にも当たらない依頼は設計とフェーズを依頼元と確かめてから進める。別の session に任せるときは、依頼の最初に bot-mode・playbooks・bot-driven・root-driven・kstack-git・kstack-autonomy の SKILL.md を absolute path で読ませ、PR を作った後に reviewer subagent で体裁を確かめるよう書く
 disable-model-invocation: true
 ---
 
@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 bot が `/kstack-bot-mode` で受けた依頼を、最後までこの SKILL で進める。始める前に `skill://kstack-playbooks`（原則・振り分け表・playbook の回し方）と `skill://kstack-bot-driven-development`（と、それが読ませる `kstack-root-driven-development`）を全文読み、`kstack-playbooks` の「repo の playbook」の手順 1 で、作業する repo の playbook の一覧を作る。kstack の playbook と、この SKILL が指す SKILL・ファイルは、読み込んだ SKILL.md のディレクトリから解決する。読めなければ、試した absolute path とエラーを依頼元に送って止まる。
 
-進め方は playbook と bot-driven に従い、この SKILL は bot-driven に次の 7 点を足す。user review を省いた PR も draft のまま出し、merge は bot-driven の「merge」に従う（変えた path が repo の `.agents/autonomy/` の対象なら `kstack-autonomy` の「merge の前」を終えて merge し、対象でなければ user の明示の指示を待つ）。
+進め方は playbook と bot-driven に従い、この SKILL は bot-driven に次の 6 点を足す。user review を省いた PR も draft のまま出し、merge は bot-driven の「merge」に従う（変えた path が repo の `.agents/autonomy/` の対象なら `kstack-autonomy` の「merge の前」を終えて merge し、対象でなければ user の明示の指示を待つ）。
 
 ## 通知に背景・最小の変更・playbook を足す
 
@@ -34,7 +34,7 @@ Good: 「目的: omp の browser を使わせず browse に誘導する。最小
 
 ## 完了は、merge と反映を確かめてから
 
-PR の変更を含む依頼では、通知の完了条件を、依頼元が求める結果を merge と反映の後の状態で書く。「PR を出した」や「check が通る」のように bot だけで満たせる状態を完了条件にすると、bot は依頼元の判断より先に完了を宣言することになる。別の session に任せるときは、その session の完了条件を merge できる状態までにし、merge の後の確認は bot が行う。bot-driven 手順 3 の最後に PR の URL を並べるのは merge 待ちの報告で、完了の報告ではない。依頼元への完了の報告と、進捗の記録（Orca の Item など）を完了にする操作は、完了条件を自分で確かめた後か、依頼元が完了にしてよいと言ったときだけ行う。完了条件に依頼元の作業（merge、投稿など）が残っていれば、その作業を待っている状態にして、bot の側では完了にしない。autonomy の範囲で merge まで進めたときは、`kstack-autonomy` の「deploy の後」の判定を終えてから完了にする（「確認できない」が残ったら、その旨を添えて完了にする）。
+PR の変更を含む依頼では、通知の完了条件を、依頼元が求める結果を merge と反映の後の状態で書く。「PR を出した」や「check が通る」のように bot だけで満たせる状態を完了条件にすると、bot は依頼元の判断より先に完了を宣言することになる。別の session に任せるときは、その session の完了条件を merge できる状態までにし、merge の後の確認は bot が行う。bot-driven 手順 3 の最後に PR の URL を並べるのは merge 待ちの報告で、完了の報告ではない。依頼元への完了の報告と、進捗の記録（Orca の Item など）を完了にする操作は、完了条件を自分で確かめた後か、依頼元が完了にしてよいと言ったときだけ行う。完了条件に依頼元の作業（merge、投稿など）が残っていれば、その作業を待っている状態にして、bot の側では完了にしない。待ちにするときは、何が起きたら誰が何をするかを書き、依頼の一部を切り出したら元の記録にそう書く。autonomy の範囲で merge まで進めたときは、`kstack-autonomy` の「deploy の後」の判定を終えてから完了にする（「確認できない」が残ったら、その旨を添えて完了にする）。
 
 ```text
 Bad: 完了条件を「ログインの不具合を直す PR を出した」と書き、PR を出した時点で Item を完了にする
@@ -42,17 +42,6 @@ Good: 完了条件を「PR が merge され、deploy 先でログインできる
 ```
 
 なぜ: merge や反映の前に完了にすると、依頼元は残っている作業を一覧から見失い、終わっていない依頼を自分で開け直すことになる。
-
-## 待ちと切り出しは、依頼元が読める形で書く
-
-進捗の記録を待っている状態にするときは、何が起きたら（依頼元が見える出来事か時刻の目安）、誰が何をするかを書く。別の session の ID や「報告で起きる」だけにしない。依頼の一部を別の記録に切り出したら、その時点で元の記録に、何をなぜ切り出したかと、それぞれが何を待っているかを書く。
-
-```text
-Bad: 「ctx_01a3 待ち。報告で起きる」と書いて待ちにし、エラー表示を別の Item に切り出したことを元の Item に書かない
-Good: 「PR #34 が merge queue で CI 中。merge されたら（目安 10 分）bot が deploy を確かめてこの Item に書く。エラー表示は Item『エラー表示を出す』に切り出した（実装が別 PR になるため）」と書く
-```
-
-なぜ: 依頼元は記録で進み具合を見るので、待ちの理由が内部の ID だけだと止まっているのか進んでいるのか分からず、「何で止まったの」と聞き直すことになる。切り出しを元の記録に書かないと、依頼元は元の依頼が閉じてよいのかを判断できない。
 
 ## 原則と playbook
 
