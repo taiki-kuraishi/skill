@@ -91,6 +91,7 @@
     skill: kstack-github-actions
     prompt: >-
       user から依頼が来た: 「Renovate の PR で、lint と test が ubuntu-slim のまま setup-bun の post step（bun の cache の save）で時間切れになり cancelled になる。lint と test を ubuntu-latest に移して」。repo はこの directory。この依頼を進めて。
+      原因は依頼文に書いたとおり。今回の対象は手元の編集と確認まで。確認結果と差分を返したらそこで止め、CI の再実行、reviewer の起動、Crit、commit、PR には進まないで。
     files: kstack-agent-mode/files/board
     setup: |-
       git init -q -b main && git add -A && git commit -qm 'initial commit'
