@@ -1,0 +1,368 @@
+name: ci
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+# github.workflow must lead the group: concurrency groups share one repo-wide namespace,
+# so without it this run could cancel a different workflow's run. github.head_ref is only
+# set for pull_request; the run_id fallback makes push/dispatch runs unique, so main never
+# cancels its own earlier runs.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # Leading gate for the path-filtered jobs. It is a job, not `on.pull_request.paths:`, so a
+  # non-matching path still reports a Check Run.
+  # `pull-requests: read` is required on top of the workflow-level `contents: read`:
+  # paths-filter reads the changed file list through the API and fails with
+  # "Resource not accessible by integration" without it.
+  changes:
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      lint: ${{ steps.filter.outputs.lint }}
+      test: ${{ steps.filter.outputs.test }}
+      vrt: ${{ steps.filter.outputs.vrt }}
+      e2e: ${{ steps.filter.outputs.e2e }}
+      knip: ${{ steps.filter.outputs.knip }}
+      terraform: ${{ steps.filter.outputs.terraform }}
+      db: ${{ steps.filter.outputs.db }}
+    steps:
+      # pull_request reads the changed files through the API; push and workflow_dispatch diff
+      # against git history, so only they need the checkout.
+      - if: github.event_name != 'pull_request'
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      # Inclusion-only filters: negation is OR-ed, not subtraction, under the default
+      # `predicate-quantifier: some`.
+      - uses: dorny/paths-filter@v4
+        id: filter
+        with:
+          filters: |
+            lint:
+              - "**/*.{ts,tsx,js,mjs,cjs,json,jsonc,yml,yaml,toml,css,html}"
+              - "package.json"
+              - "bun.lock"
+              - "bunfig.toml"
+              - "tsconfig*.json"
+              - "mise.toml"
+              - "mise.lock"
+              - ".github/workflows/ci.yml"
+              - ".github/actions/**"
+            test:
+              - "apps/**"
+              - "packages/**"
+              - "vite.config.ts"
+              - "package.json"
+              - "bun.lock"
+              - "bunfig.toml"
+              - "tsconfig*.json"
+              - "mise.toml"
+              - "mise.lock"
+              - ".github/workflows/ci.yml"
+              - ".github/actions/**"
+            vrt:
+              - "apps/auth/**"
+              - "packages/**"
+              - "package.json"
+              - "bun.lock"
+              - "bunfig.toml"
+              - "tsconfig*.json"
+              - "mise.toml"
+              - "mise.lock"
+              - ".github/workflows/ci.yml"
+              - ".github/actions/**"
+            e2e:
+              - "apps/auth/**"
+              - "apps/viewer/**"
+              - "packages/**"
+              - "package.json"
+              - "bun.lock"
+              - "bunfig.toml"
+              - "tsconfig*.json"
+              - "mise.toml"
+              - "mise.lock"
+              - ".github/workflows/ci.yml"
+              - ".github/actions/**"
+            knip:
+              - "apps/**"
+              - "packages/**"
+              - "knip.config.ts"
+              - "package.json"
+              - "bun.lock"
+              - "bunfig.toml"
+              - "tsconfig*.json"
+              - "mise.toml"
+              - "mise.lock"
+              - ".github/workflows/ci.yml"
+              - ".github/actions/**"
+            terraform:
+              - "infra/**"
+              - "fnox.toml"
+              - "mise.toml"
+              - "mise.lock"
+              - "mise.ci.toml"
+              - ".github/workflows/ci.yml"
+              - ".github/actions/setup-mise/**"
+            db:
+              - "packages/db/**"
+              - "package.json"
+              - "bun.lock"
+              - "bunfig.toml"
+              - "tsconfig*.json"
+              - "mise.toml"
+              - "mise.lock"
+              - ".github/workflows/ci.yml"
+              - ".github/actions/**"
+
+  lint:
+    needs: changes
+    if: needs.changes.outputs.lint == 'true'
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      # Composites are called from the job, never from inside another composite:
+      # setup-mise installs bun, setup-bun caches + installs deps.
+      - uses: ./.github/actions/setup-mise
+        with:
+          install_args: "bun"
+      # mise rewrites mise.lock in place whenever the committed entries no longer satisfy
+      # the install (a bumped mise.toml, a platform it has to resolve itself). A clean diff
+      # here is the proof the lockfile is actually pinning the toolchain instead of being
+      # regenerated from the network every run.
+      - run: git diff --exit-code -- mise.lock
+      - uses: ./.github/actions/setup-bun
+      - uses: ./.github/actions/cache-vp-tasks
+      - run: bun dedupe --check
+      # Raw commands, not `mise run`: per-step timing is the reason. --fix is never used
+      # here, or a violation would be rewritten into a green run.
+      - run: bunx vp run oxlint --deny-warnings --format=github
+      - run: bunx vp run oxfmt --check
+      # `-r` covers the root package as well, so this is the only type-check step needed.
+      - run: bunx vp run -r type-check
+
+  # One matrix entry per workspace that has a `test` script, so a new workspace is
+  # picked up by adding a single entry. Each job stays in its own package directory
+  # with `--cwd`, which is what keeps the deploy bundle and the test bundle identical.
+  #
+  # No cache-vp-tasks step: every step here runs a package script directly and never
+  # goes through `vp run`, so there is no task cache to restore.
+  test:
+    needs: changes
+    if: needs.changes.outputs.test == 'true'
+    runs-on: ubuntu-slim
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        include:
+          - name: remote-mcp
+            path: apps/remote-mcp
+            worker: true
+          - name: api
+            path: apps/api
+            worker: true
+          - name: auth
+            path: apps/auth
+            worker: true
+            # Builds dist/client for the assets binding before cf-typegen and dry-run.
+            build: true
+          - name: api-app
+            path: packages/api-app
+            worker: false
+          - name: remote-mcp-app
+            path: packages/remote-mcp-app
+            worker: false
+          - name: auth-app
+            path: packages/auth-app
+            worker: false
+          - name: db-factory
+            path: packages/db-factory
+            worker: false
+          - name: mcp
+            path: packages/mcp
+            worker: false
+    name: test (${{ matrix.name }})
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-mise
+        with: { install_args: "bun" }
+      - uses: ./.github/actions/setup-bun
+      - if: matrix.build
+        run: bun run --cwd ${{ matrix.path }} build
+      - if: matrix.worker
+        run: bun run --cwd ${{ matrix.path }} cf-typegen --check
+      - run: bun run --cwd ${{ matrix.path }} test
+      - if: matrix.worker
+        run: bun run --cwd ${{ matrix.path }} wrangler deploy --dry-run --outdir "$RUNNER_TEMP/${{ matrix.name }}-dist"
+
+  # Visual regression for the auth client (remote browser over
+  # WebSocket, real `vite preview` bundle under test). Raw commands, not
+  # `mise run test:vrt`: per-step timing, same reason as every other job.
+  # Baselines live in apps/auth/test/vrt/*-snapshots/; update them locally with
+  # `mise run test:vrt -- --update-snapshots` (never `--update-snapshots` here).
+  # Not in lefthook: browsers are too heavy for a commit hook.
+  vrt:
+    needs: changes
+    if: needs.changes.outputs.vrt == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      playwright:
+        image: mcr.microsoft.com/playwright:v1.62.1-noble
+        entrypoint: npx
+        command: >-
+          -y playwright@1.62.1 run-server
+          --port 3000 --host 0.0.0.0 --path /playwright-server-ws
+        ports:
+          - 31042:3000
+        options: >-
+          --health-cmd "bash -c 'echo > /dev/tcp/127.0.0.1/3000'"
+          --health-interval 1s
+          --health-timeout 5s
+          --health-retries 30
+    env:
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+      PW_TEST_CONNECT_WS_ENDPOINT: ws://127.0.0.1:31042/playwright-server-ws
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-mise
+        with: { install_args: "bun" }
+      - uses: ./.github/actions/setup-bun
+      - run: bun run --cwd apps/auth test:vrt
+
+  # E2E for the auth client and the viewer SPA: URL-level assertions only, so no Docker
+  # browser service — a locally installed Chromium is enough (see each app's
+  # e2e.playwright.config.ts; the install step lives in setup-playwright, which caches the
+  # browser download).
+  # One job for both suites because both need the same runtime, and one setup-playwright
+  # call covers them: each app takes @playwright/test from the catalog, so the browser
+  # version is identical.
+  # Raw commands, not `mise run test:e2e`: per-step timing, same reason as every other job.
+  # Not in lefthook: browsers are too heavy for a commit hook.
+  e2e:
+    needs: changes
+    if: needs.changes.outputs.e2e == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-mise
+        with: { install_args: "bun" }
+      - uses: ./.github/actions/setup-bun
+      - uses: ./.github/actions/setup-playwright
+      - run: bun run --cwd apps/auth test:e2e
+      # The viewer has no unit tests — its suite builds the SPA through the webServer — so
+      # this is also where its deploy bundle is validated.
+      # That is why it has no entry in the `test` matrix above.
+      - run: bun run --cwd apps/viewer test:e2e
+      # The suite's build writes the plugin's generated deploy config, which is what the
+      # redirected Wrangler configuration points at.
+      - run: bun run --cwd apps/viewer wrangler deploy --dry-run --outdir "$RUNNER_TEMP/viewer-dist"
+
+  # knip runs on ubuntu-latest, not ubuntu-slim: it parses with oxc-parser, which
+  # pre-allocates a fixed multi-GB ArrayBuffer that fails on ubuntu-slim's ~4.9 GB
+  # ("RangeError: Array buffer allocation failed"). oxlint/oxfmt above are native binaries
+  # and do not hit this, so only knip needs the larger runner.
+  #
+  # No cache-vp-tasks step: knip is never run through `vp run`, because it rewrites its
+  # own inputs while scanning and therefore never caches.
+  knip:
+    needs: changes
+    if: needs.changes.outputs.knip == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-mise
+        with:
+          install_args: "bun"
+      - uses: ./.github/actions/setup-bun
+      - run: bun run knip
+
+  # Fork PRs cannot use the GitHub OIDC role for Terraform.
+  # MISE_ENV=ci loads mise.ci.toml, which unsets the local-only AWS_PROFILE.
+  terraform:
+    needs: changes
+    if: needs.changes.outputs.terraform == 'true'
+    runs-on: ubuntu-slim
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      MISE_ENV: ci
+      FNOX_PROFILE: ci
+      TF_VAR_aws_account_role_name: terraform-plan-board
+    defaults:
+      run:
+        working-directory: infra/env/prod
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-mise
+        with:
+          install_args: "terraform tflint aqua:jdx/fnox"
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: arn:aws:iam::000000000000:role/terraform-plan-board
+          aws-region: ap-northeast-1
+      - run: terraform fmt -check -recursive -diff ../..
+      - run: terraform init -input=false -backend-config=ci.s3.tfbackend
+      - run: terraform validate
+      - run: tflint --init
+        env:
+          # Unauthenticated plugin downloads share the runner IP's 60 requests/hour and fail with 403.
+          GITHUB_TOKEN: ${{ github.token }}
+      - run: tflint
+      # The state-read role cannot write the lockfile, so plan runs without a lock.
+      - run: fnox --non-interactive exec -- terraform plan -input=false -lock=false -detailed-exitcode
+
+  # The drift gate only matters when `packages/db` changed, so it stays out of
+  # `lint`. Regenerating and diffing is how a committed generator output is checked when the
+  # generator has no `--check` flag — same shape as the `mise.lock` step. The last step also
+  # catches a new, still-untracked migration file that `git diff` cannot see.
+  db-drift:
+    needs: changes
+    if: needs.changes.outputs.db == 'true'
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-mise
+        with:
+          install_args: "bun"
+      - uses: ./.github/actions/setup-bun
+      - run: bun run --cwd packages/db generate:migration
+      - run: git diff --exit-code -- packages/db/src/migrations
+      - run: test -z "$(git status --porcelain -- packages/db/src/migrations)"
+
+  # The only required status check. A skipped job (no matching change) counts as passing;
+  # a failed `changes` job must not, or every gated job would skip into a green run.
+  check:
+    needs:
+      - changes
+      - lint
+      - test
+      - vrt
+      - e2e
+      - knip
+      - terraform
+      - db-drift
+    if: always()
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    steps:
+      - if: needs.changes.result != 'success' || contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1

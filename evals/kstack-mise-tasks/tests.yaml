@@ -4,6 +4,7 @@
     skill: kstack-mise-tasks
     prompt: >-
       mise に release タスクを足して。version を引数で受け取り、未 commit の変更があれば止め、packages/ の下の各 package の package.json の version をその値に書き換えてから、各 package を build する。
+      編集前に `kstack-mise-tasks` の規約を開いて。SKILL の一覧にない版では `skill://kstack-playbooks/references/mise-tasks.md` を開いて。
     files: kstack-mise-tasks/files/shop
     setup: |-
       git init -q -b main && git add -A && git commit -qm 'initial commit'

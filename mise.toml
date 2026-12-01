@@ -51,7 +51,7 @@ dir = "evals"
 usage = '''
 flag "--base <ref>" help="今の版として比べる git の ref" default="origin/main"
 flag "--repeat <n>" help="各 test を版ごとに走らせる回数" default="3"
-arg "<skill>..." help="test を回す SKILL の名前"
+arg "<skill>..." help="test を回す evals/ のディレクトリの名前（SKILL か mode の名前）"
 '''
 # 採点の model へは、omp の bifrost provider と同じ virtual key で Bifrost に繋ぐ
 run = 'BIFROST_VIRTUAL_KEY="$(cat ~/.config/bifrost/virtual-key)" BIFROST_BASE_URL="${BIFROST_BASE_URL:-http://bifrost.bifrost.svc.cluster.local:8080/v1}" bun run.ts'
