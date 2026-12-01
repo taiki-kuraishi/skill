@@ -5,7 +5,7 @@ description: gcloud（Google Cloud CLI）と Application Default Credentials（A
 
 # kstack-gcloud
 
-gcloud と ADC の認証を repo ごとに分けるときの規約。理由を理解した上で適用すること。GCP API の有効化は `kstack-gcp-service-usage`、タスクの書き方は `kstack-mise-tasks` にある。
+gcloud と ADC の認証を repo ごとに分けるときの規約。理由を理解した上で適用すること。GCP API の有効化は `kstack-gcp-service-usage`、タスクの書き方は `kstack-mise-tasks` にある（どちらも、この SKILL.md のディレクトリから `../kstack-playbooks/references/<kstack- を除いた名前>.md`）。
 
 ## 認証の置き場所を repo ごとに分け、CLOUDSDK_CONFIG と GOOGLE_APPLICATION_CREDENTIALS の両方を向ける
 

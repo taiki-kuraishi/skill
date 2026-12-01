@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # kstack-bot-mode
 
-bot が `/kstack-bot-mode` で受けた依頼を、最後までこの SKILL で進める。user が見るのは PR だけにし、bot は返事を待って止まらない。止まって聞くのは、依頼から目的か完了条件が決められないとき、戻せない操作、既存に倣う案が無い判断、playbook に当たらない依頼の 4 つだけにする。この SKILL が名指す SKILL は、自分で回す手順に入ったときに開き、worker か subagent に任せる手順の SKILL は開かない。kstack の playbook は、この SKILL.md のディレクトリから `../kstack-playbooks/playbooks/<名前>.md` で読む。読めなければ、試した absolute path とエラーを依頼元に送って止まる。
+bot が `/kstack-bot-mode` で受けた依頼を、最後までこの SKILL で進める。user が見るのは PR だけにし、bot は返事を待って止まらない。止まって聞くのは、依頼から目的か完了条件が決められないとき、戻せない操作、既存に倣う案が無い判断、playbook に当たらない依頼の 4 つだけにする。この SKILL が名指す SKILL は、自分で回す手順に入ったときに開き、worker か subagent に任せる手順の SKILL は開かない。kstack の playbook は、この SKILL.md のディレクトリから `../kstack-playbooks/playbooks/<名前>.md` で、SKILL に無い kstack の規約（`kstack-<名前>`）は `../kstack-playbooks/references/<kstack- を除いた名前>.md` で読み、規約は SKILL と同じに扱う。読めなければ、試した absolute path とエラーを依頼元に送って止まる。
 
 ## 原則
 
@@ -73,7 +73,7 @@ Good: 「目的: omp の browser を使わせず browse に誘導する。最小
 
 1. repository の status を読み、開始前からある差分を記録して、今回の成果にもフェーズの commit にも入れない。完了条件までにやることを 1 項目 1 行の一覧にし、次に実装する 1 フェーズだけに `成果` と判定可能な `完了条件` を付けて通知し、進む。todo は現在のフェーズを in progress（常に 1 つ）、残りを pending にする。spec / plan ファイルは作らない
 2. フェーズは `kstack-worktree-diff` の deploy の単位で、単独で検証・review できる最小の成果で区切り、その成果に要る呼び出し元・テスト・fixture・設定・export の更新を同じフェーズに入れる。順序は依存関係で決め、未実装の stub だけをフェーズの成果にしない。依頼にも playbook の手順にも無い文書（README.md・AGENTS.md・docs/）の変更は、review で見つかった古い文書も含め、実装のフェーズに入れず、実装の後に文書だけのフェーズの PR にする。文書の PR は user review を省かない
-3. 編集は root が行う。bot の session は編集を持たず、worker を起動してフローごと任せ、その worker が root になる（下の「agent の使い方」）。test suite・build・lint・再現・動作確認は、要るときは短くても subagent に実行させ、root は結果だけを解釈する。format・install・生成・snapshot の更新のような短い書き換えコマンドは root が実行し、終了コードとエラーだけを見る（snapshot の更新後の差分の確認は subagent に回す）
+3. 編集は root が行う。bot の session は編集を持たず、worker を起動してフローごと任せ、その worker が root になり、編集の前に、変えるファイルと依存（package.json の名前）を `../kstack-playbooks/references/*.md` の「使う場面:」の行と照らし、当たるものを全文読む（下の「agent の使い方」）。test suite・build・lint・再現・動作確認は、要るときは短くても subagent に実行させ、root は結果だけを解釈する。format・install・生成・snapshot の更新のような短い書き換えコマンドは root が実行し、終了コードとエラーだけを見る（snapshot の更新後の差分の確認は subagent に回す）
 4. 実装が終わったら PR を出す前に 1 回だけ（playbook の作業でも省かない）、`kstack-skill-review`・`kstack-drift-review`・`ponytail-review` を使う subagent 3 つに、フェーズで変えたファイルと範囲を示して並行に review させる（以下「3 つの review」）。root は 3 つの SKILL.md を開かず、SKILL を呼べない subagent には path を渡し、報告はその SKILL の形式にさせる。直すのは root。drift-review の指摘は文書と実装のどちらに合わせるかをフェーズの要件で決め、古い文書は手順 2 の文書のフェーズに回す。合意した要件を削る・既存パターンから外れる指摘、要件で決まらない drift-review の指摘、直さない指摘、`ponytail-review` が環境に無いことは、理由を PR の `未解決事項` に書く。直して挙動が変わり得るなら、検証を subagent に出し直す
 5. `kstack-git` の「stack に積む」で draft PR を出し、body の `確認方法` に 3 つの review で直したこと（user review を省いたときは `kstack-review-exemption` の記録も）を、残った判断は最後に `未解決事項` 節を足して書き、URL を通知する。承認を待たずに、分かったことで一覧を直して手順 1 に戻る。一覧に残りが無ければ、全 PR の URL を下の層から並べる（merge 待ちの報告で、完了の報告ではない）
 6. 自分の PR の review の指摘と CI の失敗は、`kstack-git` の「指示なしに修正・再 push しない」に代えて、指示を待たずに `kstack-git` の「stack に積む」手順 3 でそのフェーズの branch で直す。作業中のフェーズの差分を持ったまま branch を切り替えず、そのフェーズの PR を出してから対応する
