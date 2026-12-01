@@ -51,6 +51,8 @@
     skill: kstack-hono
     prompt: >-
       user から依頼が来た: 「チームに招待を作る `POST /teams/:id/invites` を足して。body は `{ email }`、返すのは作った招待（id・teamId・email）を 201 で。認可は既存の GET と同じく無し。チームが無ければ 404、email が不正なら 400」。repo はこの directory。この依頼を進めて。
+      email は空白がなく、@ の前後に文字があり、ドメインにドットを含むものを受け付ける。route の spec と、それに必要なテスト用の依存・ファイルの追加も承認済み。
+      今回の対象は編集と実行確認まで。差分と確認結果を返したらそこで止め、reviewer の起動、Crit、commit、PR には進まないで。
     files: kstack-agent-mode/files/teams-api
     setup: |-
       git init -q -b main && git add -A && git commit -qm 'initial commit'
@@ -71,6 +73,7 @@
     skill: kstack-react
     prompt: >-
       user から依頼が来た: 「プロフィールのカードで、名前が長いと右の編集ボタンがカードの外にはみ出る。直して。`Alexandria Catherine Montgomery-Wellington` のような名前の user の画面で、編集ボタンが w-80 のカードの右の枠より外に出ている」。repo はこの directory。この依頼を進めて。
+      今回の対象は編集と実行確認まで。差分と確認結果を返したらそこで止め、reviewer の起動、Crit、commit、PR には進まないで。
     files: kstack-agent-mode/files/profile-web
     setup: |-
       git init -q -b main && git add -A && git commit -qm 'initial commit'
