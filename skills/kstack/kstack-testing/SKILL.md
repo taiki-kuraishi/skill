@@ -1,11 +1,31 @@
 ---
 name: kstack-testing
-description: テストコードを書く・修正する・レビューするときの規約。spec ファイルやテスト関数を扱う場面すべてで使用すること — API テストを route 定義ファイルごとに 1 spec にまとめる配置、テスト本体に Arrange / Act / Assert のコメントを付ける構造化、テストデータを seed スクリプトや共有 fixture ではなく各テストケースの Arrange で作り、beforeEach / afterEach で DB を毎回まっさらに戻す方針、テストケースの選び方（正常系 1 件と use case / HTTP 応答の振る舞いごとに 1 件、入力 validation のテストは書かない）、行われないこと（呼ばれない・insert されない・ログが出ない）を assert しない方針、テスト名の言語（it / test の第 1 引数は日本語、describe の第 1 引数は英語。VRT の test は kstack-playwright に従う）など。テストの新規作成、修正、ケースの追加・削減、DB を使うテストの準備、レビュー指摘への対応でも発火させる。
+description: テストコードを書く・修正する・レビューするときの規約。spec ファイルやテスト関数を扱う場面すべてで使用すること — 実行環境ごとにテストの置き場と vitest project を分ける規約、API テストを route 定義ファイルごとに 1 spec にまとめる配置、テスト本体に Arrange / Act / Assert のコメントを付ける構造化、テストデータを seed スクリプトや共有 fixture ではなく各テストケースの Arrange で作り、beforeEach / afterEach で DB を毎回まっさらに戻す方針、テストケースの選び方（正常系 1 件と use case / HTTP 応答の振る舞いごとに 1 件、入力 validation のテストは書かない）、行われないこと（呼ばれない・insert されない・ログが出ない）を assert しない方針、テスト名の言語（it / test の第 1 引数は日本語、describe の第 1 引数は英語。VRT の test は kstack-playwright に従う）など。テストの新規作成、修正、ケースの追加・削減、DB を使うテストの準備、レビュー指摘への対応でも発火させる。
 ---
 
 # kstack-testing
 
 テストコードを書くときの規約。理由を理解した上で適用すること。
+
+## テストは実行環境ごとに置き場と vitest の project を分ける
+
+Node で動くテストは `test/unit/`、Workers（workerd）で動くテストは `test/workers/`、共有の helper は `test/helpers/` に置く。vitest は `test.projects` に環境ごとの project を 1 つずつ定義し、`include` をそのディレクトリに絞る。1 つの project に、環境の違う spec を混ぜない。
+
+```ts
+export default defineConfig({
+  test: {
+    projects: [
+      { test: { name: "unit", include: ["test/unit/**/*.spec.ts"], environment: "node" } },
+      {
+        plugins: [cloudflareTest({ wrangler: { configPath: "./wrangler.jsonc" } })],
+        test: { name: "workers", include: ["test/workers/**/*.spec.ts"] },
+      },
+    ],
+  },
+});
+```
+
+なぜ: path だけで、その spec がどの環境で動くかが分かる。workerd の要らないテストを Node で速く回せる。
 
 ## API テストは route 定義ファイル 1 つにつき spec 1 つにする
 
