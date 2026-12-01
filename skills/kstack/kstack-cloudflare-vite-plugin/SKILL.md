@@ -1,6 +1,7 @@
 ---
 name: kstack-cloudflare-vite-plugin
 description: Vite でビルドして Cloudflare Workers にデプロイするアプリを書く・修正する・レビューするときの規約。Worker script が無い assets-only の SPA や静的サイトも含め、@cloudflare/vite-plugin の cloudflare() でビルドし、wrangler の設定を vite.config.ts で自前で読まない構成を扱う。vite.config.ts の plugins・define・build.outDir の編集、wrangler.jsonc の assets（directory、not_found_handling）設定、unstable_readConfig の利用、CLOUDFLARE_ENV によるステージ切り替え、レビュー指摘への対応でも発火させる。
+disable-model-invocation: true
 ---
 
 # kstack-cloudflare-vite-plugin

@@ -1,7 +1,7 @@
 ---
 name: kstack-better-result
 description: better-result ライブラリ（Result 型）を使う TypeScript コードを設計する・書く・修正するときの規約。Result.gen による generator-based 合成の書き方（yield* するステップや条件分岐ごとの空行・コメントによる区切りを含む）、Result.tryPromise / Result.try で包む処理の粒度、エラーの種類の分け方（扱いを変える失敗は返す時点で別の TaggedError にし、isXxx のような判定関数で後から分類しない）、失敗（parse できない入力・例外）を null / undefined で返さず Result の Err で返すことを扱う。better-result の import、Result 型のエラー処理、fallible なステップの連結、例外を投げる処理や null で失敗を返す処理の Result 化、TaggedError の定義、エラーの種類に応じたログレベル・リトライ・レスポンスの出し分けを含むコードや設計書を書く・レビューする場面では必ず使用すること。
-disable-model-invocation: false
+disable-model-invocation: true
 ---
 
 # kstack-better-result

@@ -62,7 +62,35 @@ Good: 「目的: PR #12 の CI を通す。背景: merge できない。完了�
 1. repository の status を読み、開始前からある差分と、今の branch が default branch かを記録する。開始前の差分は今回の成果に数えず、フェーズの commit にも入れない
 2. 完了条件までにやることを 1 項目 1 行の一覧にし、次に実装する 1 フェーズだけに `成果` と判定可能な `完了条件` を付けて通知し、進む。合意した範囲を変える必要や user にしか決められない未決事項があれば、1 問ずつ聞いて止まる。todo は現在のフェーズを in progress（常に 1 つ）、残りを pending にする。spec / plan ファイルは作らない
 3. フェーズの差分だけを review と commit の対象にする。フェーズは `kstack-worktree-diff` の deploy の単位で、単独で検証・review できる最小の成果で区切り、その成果に要る呼び出し元・テスト・fixture・設定・export の更新を同じフェーズに入れる。順序は依存関係で決め、未実装の stub だけをフェーズの成果にしない。依頼にも playbook の手順にも無い文書（README.md・AGENTS.md・docs/）の変更は、review で見つかった古い文書も含め、実装のフェーズに入れず、実装の後に文書だけのフェーズにする。文書のフェーズは user review を省かない
-4. root が source・test・docs のすべてを編集する。test suite・build・lint・再現・動作確認は、要るときは短くても subagent に実行させ、root は結果だけを解釈する。format・install・生成・snapshot の更新のような短い書き換えコマンドは root が実行し、終了コードとエラーだけを見る（snapshot の更新後の差分の確認は subagent に回す）
+4. root が source・test・docs のすべてを編集する。書くファイルと使うライブラリを下の一覧に照らし、当たる規約はすべて、初回の編集前に `read` で `skill://<名前>` を開いて全文を読む。test suite・build・lint・再現・動作確認は、要るときは短くても subagent に実行させ、root は結果だけを解釈する。format・install・生成・snapshot の更新のような短い書き換えコマンドは root が実行し、終了コードとエラーだけを見る（snapshot の更新後の差分の確認は subagent に回す）
+   - AGENTS.md・CLAUDE.md を書く・直す — `kstack-agents-md`
+   - Better Auth の session・cookie を使う API・E2E のテスト — `kstack-better-auth`
+   - better-result の Result・Result.gen・TaggedError を使う — `kstack-better-result`
+   - Cloudflare Workers の Vite plugin・wrangler assets を設定する — `kstack-cloudflare-vite-plugin`
+   - 言語を問わずコード・設定を書く（コメントが無い変更も） — `kstack-code-comment`
+   - Drizzle の query・外部キー・migration・DB テストを書く — `kstack-drizzle-orm`
+   - GCP API の有効化・無効化を設定する — `kstack-gcp-service-usage`
+   - Godot の GDScript・GdUnit4・project.godot を書く — `kstack-gdscript`
+   - GitHub Actions の workflow・composite action を書く — `kstack-github-actions`
+   - Hono RPC の型付き client（hc・AppType）・公開 package を書く — `kstack-hono`
+   - client・repository・use case・service・utils の層を書く・配置する — `kstack-layerd-architecture`
+   - lefthook の hook・job を設定する — `kstack-lefthook`
+   - GitHub Actions で jdx/mise-action を使う — `kstack-mise-actions`
+   - mise の task を書く・分ける、scripts から移す — `kstack-mise-tasks`
+   - monorepo の workspace package の新設・変更・共有 export を扱う — `kstack-monorepo`
+   - nuqs で URL query を state にする — `kstack-nuqs`
+   - Playwright の VRT・E2E・設定を書く — `kstack-playwright`
+   - React の component・hook を書く — `kstack-react`
+   - repo・app・package の README.md を書く — `kstack-readme`
+   - HTTP の route・handler・validator を書く — `kstack-rest-api`
+   - TanStack DB の live query・永続 collection を書く — `kstack-tanstack-db`
+   - TanStack Query の hook・queryKey・provider を書く — `kstack-tanstack-query`
+   - TanStack Router の route・loader・layout を書く — `kstack-tanstack-router`
+   - Terraform・tflint・Rego を書く — `kstack-terraform`
+   - テスト・spec を書く — `kstack-testing`
+   - TypeScript（.ts・.tsx）を書く — `kstack-typescript`
+   - Vite の env・alias・vite.config を設定する — `kstack-vite`
+   - Vite+ の run.tasks・vp/vpr・CI のコマンドを設定する — `kstack-vite-plus`
 5. 実装が終わったら gate（`kstack-review-request` の user review）に初めて出す前に 1 回だけ、`kstack-skill-review`・`kstack-drift-review`・`ponytail-review`（以下「3 つの review」）のうち要るものを使う subagent に、フェーズで変えたファイルと範囲を示して並行に review させる。コードか設定を変えたら skill-review と ponytail-review を、文書（README・AGENTS.md・docs/ など）か外部仕様（API・CLI・コマンド・設定・ディレクトリ構成など、文書と食い違い得る契約）を変えたときだけ drift-review も含める。設計判断を伴わない軽微な変更（依存更新・typo・1 ファイル数行の機械的修正）は 3 つの review を省き、gate の `検証と証拠` にその旨を 1 行書く。root は 3 つの SKILL.md を開かず、SKILL を呼べない subagent には path を渡し、報告はその SKILL の形式にさせる。直すのは root。drift-review の指摘は文書と実装のどちらに合わせるかをフェーズの要件で決め（決まらなければ gate で聞く）、古い文書は手順 3 の文書のフェーズに回す。合意した要件を削る・既存パターンから外れる指摘は直さずに gate で聞く。直さない指摘と `ponytail-review` が環境に無いことは、理由を gate の `未解決事項` に書く。直して挙動が変わり得るなら、検証を subagent に出し直す
 6. `kstack-review-exemption` の判定がすべて「満たす」なら、user review を開かずに手順 7 へ進む。そうでなければ、`kstack-review-request` で現在のフェーズの未 commit の差分（`HEAD` 基点、開始前の差分は分けて示す）を user に review してもらい、承認まで止まる。UI が変わるフェーズは、コード review の前に root が dev server を起動して live review を回す（live で確かめることが無ければ省き、理由を `未解決事項` に書く）。3 つの review で直したことは `検証と証拠` に書く。指摘は同じフェーズで直して gate に戻り、3 つの review は回し直さない。直して挙動が変わり得るなら、検証を subagent に出し直す
 7. 現在のフェーズの変更だけを stage し、`kstack-git` の「commit の書き方」で commit する（承認を commit の許可とみなす）。default branch なら、最初の commit の前に `kstack-git` の「PR の作り方」手順 1 の形で topic branch を切る。commit したら、分かったことで一覧を直して手順 2 に戻り、一覧に残りが無ければ終わる

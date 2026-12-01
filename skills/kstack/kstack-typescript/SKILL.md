@@ -1,7 +1,7 @@
 ---
 name: kstack-typescript
 description: TypeScript コードを書く・修正する・レビューするときの規約。ts ファイルや TypeScript の関数・class を扱う場面すべてで使用すること — return 型アノテーションやそのためだけの interface・type を書かず導出に任せること、Promise.all・Promise の then を使わず async/await で逐次展開すること、else を使わない早期 return、ループの終了条件をヘッダに書き for (;;) を使わないこと、if の前の空行、1 回しか使わない処理を関数化しないこと、引数・this・env のプロパティを読むためだけに分割代入せず元のオブジェクトから参照すること（型の絞り込みのためでも同じ）、既に名前がある値を短縮のためだけに別名へ移さないこと、class でしか使わない関数を private method にすること、class・error・定数・型が同居するファイルをディレクトリに分けて index.ts から export することなど。コード生成、リファクタリング、ファイル分割、バグ修正、レビュー指摘への対応でも発火させる。
-disable-model-invocation: false
+disable-model-invocation: true
 ---
 
 # kstack-typescript

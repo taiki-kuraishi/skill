@@ -1,6 +1,7 @@
 ---
 name: kstack-tanstack-router
 description: TanStack Router（@tanstack/react-router）のルートを書く・修正する・レビューするときの規約。beforeLoad・loader で Promise を await せず、認証の確認も待たずに子ルートを楽観的に描画する構成と、__root には全ページに要るものだけを置いてページごとの shell を pathless layout route に置く構成を扱う。createRoute・createFileRoute のルート定義、認証ガードやサインインへのリダイレクト、loader でのデータ取得・prefetch、pendingComponent の設定、サイドバーやヘッダーなどのレイアウトの追加、Toaster・NuqsAdapter などグローバルな provider の置き場所（InnerWrap）、route の隣へのファイルのコロケーション（ハイフン始まりの名前）、レビュー指摘への対応でも発火させる。
+disable-model-invocation: true
 ---
 
 # kstack-tanstack-router

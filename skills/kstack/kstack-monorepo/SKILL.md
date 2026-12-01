@@ -1,6 +1,7 @@
 ---
 name: kstack-monorepo
 description: monorepo の workspace package（packages/* など）にコードを足す・package を新設する・修正する・レビューするときの規約。コードを足す前に package の README の責務と照らすこと、責務に合わない処理を既存 package に相乗りさせず package を新設すること、責務の変更に user の承認を取ること、DB の共有 package には schema 定義・migration・DB client の生成だけを置き、repository・transaction adapter・テスト DB helper などのロジックを利用側 app の repository 層に置くこと、workspace package の package.json（private・src の export・catalog と workspace:*）の書き方を扱う。app 間で共有したい関数・型の置き場所に迷う場面、DB package などの共有 package への export や dependencies の追加、repository の置き場所を決める場面、レビュー指摘への対応でも発火させる。README の書き方は kstack-readme が扱う。
+disable-model-invocation: true
 ---
 
 # kstack-monorepo

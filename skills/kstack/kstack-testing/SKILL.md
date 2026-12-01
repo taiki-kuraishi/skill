@@ -1,6 +1,7 @@
 ---
 name: kstack-testing
 description: テストコードを書く・修正する・レビューするときの規約。spec ファイルやテスト関数を扱う場面すべてで使用すること — 実行環境ごとにテストの置き場と vitest project を分ける規約、API テストを route 定義ファイルごとに 1 spec にまとめる配置、テスト本体に Arrange / Act / Assert のコメントを付ける構造化、テストデータを seed スクリプトや共有 fixture ではなく各テストケースの Arrange で作り、beforeEach / afterEach で DB を毎回まっさらに戻す方針、テストケースの選び方（正常系 1 件と use case / HTTP 応答の振る舞いごとに 1 件、入力 validation のテストは書かない）、行われないこと（呼ばれない・insert されない・ログが出ない）を assert しない方針、テスト名の言語（it / test の第 1 引数は日本語、describe の第 1 引数は英語。VRT の test は kstack-playwright に従う）など。テストの新規作成、修正、ケースの追加・削減、DB を使うテストの準備、レビュー指摘への対応でも発火させる。
+disable-model-invocation: true
 ---
 
 # kstack-testing

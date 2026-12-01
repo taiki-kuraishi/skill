@@ -1,6 +1,7 @@
 ---
 name: kstack-vite-plus
 description: Vite+（vite-plus パッケージ、vp・vpr コマンド）を使うリポジトリで、lint・format・型検査・test・build などのコマンドを書く・修正する・レビューするときの規約。コマンドを直接呼ばず vite.config.ts の run.tasks に定義して vp run 経由で実行し、Vite Task のキャッシュに乗せること、キャッシュから外すコマンド、キャッシュする task に渡す環境変数、run.cache の設定、CI（GitHub Actions）で node_modules/.vite/task-cache を復元することを扱う。package.json の scripts や CI の workflow へのコマンドの追加、CI の高速化、レビュー指摘への対応でも発火させる。
+disable-model-invocation: true
 ---
 
 # kstack-vite-plus

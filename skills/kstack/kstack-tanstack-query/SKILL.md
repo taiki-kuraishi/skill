@@ -1,6 +1,7 @@
 ---
 name: kstack-tanstack-query
 description: TanStack Query（@tanstack/react-query）の hooks を書く・修正する・レビューするときの規約。API や better-auth など認証ライブラリの client（getSession・signOut）を呼ぶ useQuery・useMutation を app に直書きせず、hooks を配る専用 package（api-query・auth-query など）に置き、app はそれを呼んで表示の形に整えるだけにする構成を扱う。queryKey・queryFn・mutationFn を書く場面、`{ data, error }` で返す client の error を throw する書き方、monorepo で hooks を共有する package の新設と構成（client を運ぶ Provider、1 route 1 file、index.ts の公開面、peerDependencies）、QueryClientProvider の置き場所、QueryClient の既定（throwOnError で失敗を Error Boundary に投げる）、mutation hook の options と invalidateQueries（package が持つ queryKey の無効化）、レビュー指摘への対応では必ず使用すること。
+disable-model-invocation: true
 ---
 
 # kstack-tanstack-query

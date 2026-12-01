@@ -1,6 +1,7 @@
 ---
 name: kstack-mise-actions
 description: GitHub Actions で jdx/mise-action を使う workflow や composite action を書く・修正する・レビューするときに使う。job での呼び出し位置、最小限の install_args、mise の最新版と --locked を扱う。
+disable-model-invocation: true
 ---
 
 # kstack-mise-actions

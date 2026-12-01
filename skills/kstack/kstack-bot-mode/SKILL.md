@@ -73,7 +73,35 @@ Good: 「目的: omp の browser を使わせず browse に誘導する。最小
 
 1. repository の status を読み、開始前からある差分を記録して、今回の成果にもフェーズの commit にも入れない。完了条件までにやることを 1 項目 1 行の一覧にし、次に実装する 1 フェーズだけに `成果` と判定可能な `完了条件` を付けて通知し、進む。todo は現在のフェーズを in progress（常に 1 つ）、残りを pending にする。spec / plan ファイルは作らない
 2. フェーズは `kstack-worktree-diff` の deploy の単位で、単独で検証・review できる最小の成果で区切り、その成果に要る呼び出し元・テスト・fixture・設定・export の更新を同じフェーズに入れる。順序は依存関係で決め、未実装の stub だけをフェーズの成果にしない。依頼にも playbook の手順にも無い文書（README.md・AGENTS.md・docs/）の変更は、review で見つかった古い文書も含め、実装のフェーズに入れず、実装の後に文書だけのフェーズの PR にする。文書の PR は user review を省かない
-3. 編集は root が行う。bot の session は編集を持たず、worker を起動してフローごと任せ、その worker が root になる（下の「agent の使い方」）。test suite・build・lint・再現・動作確認は、要るときは短くても subagent に実行させ、root は結果だけを解釈する。format・install・生成・snapshot の更新のような短い書き換えコマンドは root が実行し、終了コードとエラーだけを見る（snapshot の更新後の差分の確認は subagent に回す）
+3. 編集は root が行う。bot の session は編集を持たず、worker を起動してフローごと任せ、その worker が root になる（下の「agent の使い方」）。root は書くファイルと使うライブラリを下の一覧に照らし、当たる規約はすべて、初回の編集前に `read` で `skill://<名前>` を開いて全文を読む。test suite・build・lint・再現・動作確認は、要るときは短くても subagent に実行させ、root は結果だけを解釈する。format・install・生成・snapshot の更新のような短い書き換えコマンドは root が実行し、終了コードとエラーだけを見る（snapshot の更新後の差分の確認は subagent に回す）
+   - AGENTS.md・CLAUDE.md を書く・直す — `kstack-agents-md`
+   - Better Auth の session・cookie を使う API・E2E のテスト — `kstack-better-auth`
+   - better-result の Result・Result.gen・TaggedError を使う — `kstack-better-result`
+   - Cloudflare Workers の Vite plugin・wrangler assets を設定する — `kstack-cloudflare-vite-plugin`
+   - 言語を問わずコード・設定を書く（コメントが無い変更も） — `kstack-code-comment`
+   - Drizzle の query・外部キー・migration・DB テストを書く — `kstack-drizzle-orm`
+   - GCP API の有効化・無効化を設定する — `kstack-gcp-service-usage`
+   - Godot の GDScript・GdUnit4・project.godot を書く — `kstack-gdscript`
+   - GitHub Actions の workflow・composite action を書く — `kstack-github-actions`
+   - Hono RPC の型付き client（hc・AppType）・公開 package を書く — `kstack-hono`
+   - client・repository・use case・service・utils の層を書く・配置する — `kstack-layerd-architecture`
+   - lefthook の hook・job を設定する — `kstack-lefthook`
+   - GitHub Actions で jdx/mise-action を使う — `kstack-mise-actions`
+   - mise の task を書く・分ける、scripts から移す — `kstack-mise-tasks`
+   - monorepo の workspace package の新設・変更・共有 export を扱う — `kstack-monorepo`
+   - nuqs で URL query を state にする — `kstack-nuqs`
+   - Playwright の VRT・E2E・設定を書く — `kstack-playwright`
+   - React の component・hook を書く — `kstack-react`
+   - repo・app・package の README.md を書く — `kstack-readme`
+   - HTTP の route・handler・validator を書く — `kstack-rest-api`
+   - TanStack DB の live query・永続 collection を書く — `kstack-tanstack-db`
+   - TanStack Query の hook・queryKey・provider を書く — `kstack-tanstack-query`
+   - TanStack Router の route・loader・layout を書く — `kstack-tanstack-router`
+   - Terraform・tflint・Rego を書く — `kstack-terraform`
+   - テスト・spec を書く — `kstack-testing`
+   - TypeScript（.ts・.tsx）を書く — `kstack-typescript`
+   - Vite の env・alias・vite.config を設定する — `kstack-vite`
+   - Vite+ の run.tasks・vp/vpr・CI のコマンドを設定する — `kstack-vite-plus`
 4. 実装が終わったら PR を出す前に 1 回だけ（playbook の作業でも省かない）、フェーズで変えたファイルと範囲を示して subagent に並行に review させる（以下「3 つの review」）。コードか設定を変えたら `kstack-skill-review`・`ponytail-review` を、文書（README・AGENTS.md・docs/ 等）か外部仕様（API・CLI・コマンド・設定・ディレクトリ構成など文書と食い違い得る契約）を変えたときだけ `kstack-drift-review` も使う。設計判断を伴わない軽微な変更（依存更新・typo・1 ファイル数行の機械的修正）は省いてよく、省いたら PR の `確認方法` に 1 行書く。root は 3 つの SKILL.md を開かず、SKILL を呼べない subagent には path を渡し、報告はその SKILL の形式にさせる。直すのは root。drift-review の指摘は文書と実装のどちらに合わせるかをフェーズの要件で決め、古い文書は手順 2 の文書のフェーズに回す。合意した要件を削る・既存パターンから外れる指摘、要件で決まらない drift-review の指摘、直さない指摘、`ponytail-review` が環境に無いことは、理由を PR の `未解決事項` に書く。直して挙動が変わり得るなら、検証を subagent に出し直す
 5. `kstack-git` の「stack に積む」で draft PR を出し、body の `確認方法` に 3 つの review で直したこと（省いたときはその旨）（user review を省いたときは `kstack-review-exemption` の記録も）を、残った判断は最後に `未解決事項` 節を足して書き、URL を通知する。承認を待たずに、分かったことで一覧を直して手順 1 に戻る。一覧に残りが無ければ、全 PR の URL を下の層から並べる（merge 待ちの報告で、完了の報告ではない）
 6. 自分の PR の review の指摘と CI の失敗は、`kstack-git` の「指示なしに修正・再 push しない」に代えて、指示を待たずに `kstack-git` の「stack に積む」手順 3 でそのフェーズの branch で直す。作業中のフェーズの差分を持ったまま branch を切り替えず、そのフェーズの PR を出してから対応する

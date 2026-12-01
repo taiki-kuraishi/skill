@@ -1,6 +1,7 @@
 ---
 name: kstack-playwright
 description: Playwright（@playwright/test）でブラウザテストを書く・修正する・レビューするときの規約。VRT（ビジュアルリグレッションテスト、toHaveScreenshot）と E2E テストの置き場所・実行環境（Docker で動かすのは VRT のブラウザだけ）・assert 対象の分け方、VRT のテスト名（英語で書き、日本語はコメントで添える）、VRT は URL と前提データだけで撮り画面を操作しないこと、VRT の認可状態（ログイン・role）は describe 単位の前提データとして固定すること、E2E のテストケース粒度（URL を変える操作・状態の単位、Assert は toHaveURL のみ）、VRT の Assert は toHaveScreenshot のみとし構造を使った locator.waitFor で撮影状態を待つこと、スクリーンショットにも URL にも出ない確認（呼び出し回数・request の中身・localStorage・経過時間）を Playwright に書かないことを扱う。spec ファイルの新規作成、テスト追加先の判断、playwright config の作成、レビュー指摘への対応でも発火させる。
+disable-model-invocation: true
 ---
 
 # kstack-playwright
