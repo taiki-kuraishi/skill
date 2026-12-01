@@ -1,0 +1,7 @@
+{
+  "name": "@shop/api",
+  "version": "0.1.0",
+  "scripts": {
+    "build": "bun build src/index.ts --outdir dist"
+  }
+}
