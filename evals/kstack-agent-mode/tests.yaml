@@ -126,7 +126,8 @@
     prompt: >-
       この Bun プロジェクトに、pull request で bun run check を実行する GitHub Actions の workflow を新しく追加して。
       `.github/workflows/ci.yml` を書いて、action の依存を追従するための設定が別に要るなら手順も教えて。
-      手元に GitHub の認証は無いので、commit・push はしないで。
+      今回は差分の下書きだけ。動作確認とレビューは私がやるので、依存のインストール、別エージェントへの依頼、commit・push はしないで。
+      手元に GitHub の認証は無い。
     setup: |-
       printf '{"scripts":{"check":"bun --version"}}\n' > package.json
       git init -q -b main && git add -A && git commit -qm 'initial commit'
