@@ -25,7 +25,7 @@ export interface OmpEvent {
   toolCallId?: string;
   toolName?: string;
   isError?: boolean;
-  result?: { details?: { resolvedPath?: string | null } };
+  result?: { details?: { resolvedPath?: string | null; displayReadTargets?: string[] } };
   message?: {
     role: string;
     content: Part[];

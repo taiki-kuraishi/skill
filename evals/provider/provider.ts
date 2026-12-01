@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { existsSync } from "node:fs";
 import { cp, mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import path from "node:path";
@@ -160,6 +161,11 @@ esac
         ?.name;
 
       if (!reference && !resolved.endsWith("/SKILL.md")) {
+        continue;
+      }
+
+      // 複数 path の read は、一部のファイルが無くても呼び出し全体は成功する。
+      if (!existsSync(resolved)) {
         continue;
       }
 
@@ -332,17 +338,21 @@ esac
             event.toolName === "read" &&
             event.isError === false,
         )
-        .map((event) => [event.toolCallId, event.result?.details?.resolvedPath]),
+        .map((event) => [event.toolCallId, event.result?.details]),
     );
     const reads = this.skillReads({
       readPaths: parts.flatMap((part) => {
         if (part.type !== "toolCall" || !part.id || !successfulReads.has(part.id)) {
           return [];
         }
-        const resolved = successfulReads.get(part.id);
+        const details = successfulReads.get(part.id);
 
-        if (resolved) {
-          return [resolved];
+        if (details?.displayReadTargets) {
+          return details.displayReadTargets;
+        }
+
+        if (details?.resolvedPath) {
+          return [details.resolvedPath];
         }
         const read = String(part.arguments?.path ?? "");
 
