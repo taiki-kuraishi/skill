@@ -20,7 +20,7 @@ permissions:
 
 jobs:
   # Leading gate for the path-filtered jobs. It is a job, not `on.pull_request.paths:`, so a
-  # non-matching path still reports a Check Run — see .github/AGENTS.md "Path gating".
+  # non-matching path still reports a Check Run.
   # `pull-requests: read` is required on top of the workflow-level `contents: read`:
   # paths-filter reads the changed file list through the API and fails with
   # "Resource not accessible by integration" without it.
@@ -208,7 +208,7 @@ jobs:
       - if: matrix.worker
         run: bun run --cwd ${{ matrix.path }} wrangler deploy --dry-run --outdir "$RUNNER_TEMP/${{ matrix.name }}-dist"
 
-  # Visual regression for the auth client (octo-parity: remote browser over
+  # Visual regression for the auth client (remote browser over
   # WebSocket, real `vite preview` bundle under test). Raw commands, not
   # `mise run test:vrt`: per-step timing, same reason as every other job.
   # Baselines live in apps/auth/test/vrt/*-snapshots/; update them locally with
@@ -292,8 +292,7 @@ jobs:
       - uses: ./.github/actions/setup-bun
       - run: bun run knip
 
-  # Terraform for infra/ (see infra/AGENTS.md). Credentials come from GitHub OIDC through the plan role the
-  # taiki-kuraishi/personal repo trusts for this repo, so fork PRs (no id-token) fail here.
+  # Fork PRs cannot use the GitHub OIDC role for Terraform.
   # MISE_ENV=ci loads mise.ci.toml, which unsets the local-only AWS_PROFILE.
   terraform:
     needs: changes
@@ -306,7 +305,7 @@ jobs:
     env:
       MISE_ENV: ci
       FNOX_PROFILE: ci
-      TF_VAR_aws_account_role_name: terraform-plan-ura-board
+      TF_VAR_aws_account_role_name: terraform-plan-board
     defaults:
       run:
         working-directory: infra/env/prod
@@ -317,7 +316,7 @@ jobs:
           install_args: "terraform tflint aqua:jdx/fnox"
       - uses: aws-actions/configure-aws-credentials@v6
         with:
-          role-to-assume: arn:aws:iam::000000000000:role/terraform-plan-ura-board
+          role-to-assume: arn:aws:iam::000000000000:role/terraform-plan-board
           aws-region: ap-northeast-1
       - run: terraform fmt -check -recursive -diff ../..
       - run: terraform init -input=false -backend-config=ci.s3.tfbackend
