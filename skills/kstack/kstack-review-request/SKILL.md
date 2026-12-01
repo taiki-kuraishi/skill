@@ -1,6 +1,6 @@
 ---
 name: kstack-review-request
-description: Crit で実装・修正したコードや PR、動く画面（dev server の live review）を user にレビュー依頼・再依頼し、承認を受け取る共通手順。呼び出し側とツール固有手順を分離し、root-driven-development・handoff の user review gate で使用する。agent によるコード・文書レビューでは規約として読むだけで、レビューは開始しない。
+description: Crit で実装・修正したコードや PR、動く画面（dev server の live review）を user にレビュー依頼・再依頼し、承認を受け取る共通手順。呼び出し側とツール固有手順を分離し、kstack-agent-mode・handoff の user review gate で使用する。agent によるコード・文書レビューでは規約として読むだけで、レビューは開始しない。
 ---
 
 # kstack-review-request
@@ -13,7 +13,7 @@ user review の窓口を 1 session に置き、Crit の起動から指摘の返�
 
 | フロー                                                             | user への依頼と Crit の管理                       |
 | ------------------------------------------------------------------ | ------------------------------------------------- |
-| root-driven-development                                            | root                                              |
+| kstack-agent-mode                                                  | root                                              |
 | handoff                                                            | root。起動方式によらず子の worktree を cwd にする |
 | 単独で user から実装を依頼された session（親 root の配下ではない） | その session                                      |
 

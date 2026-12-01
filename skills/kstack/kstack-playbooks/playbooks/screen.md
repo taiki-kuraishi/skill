@@ -4,7 +4,7 @@
 
 使う場面: React の画面（route と view）を足す、または表示や操作を変える。`kstack-worktree-diff` の「UI の機能変更は画面ごとにフェーズを分ける」に従い、画面ごとにこの playbook を回す。画面が使う endpoint が無ければ API の playbook を、schema の変更が要れば DB スキーマの変更の playbook を先に回す。期待する動きが決まっている表示の不具合はバグ修正で扱う。
 
-1. 画面を決める。次の項目を書き出し、依頼・既存の画面・文書に無いものは `kstack-playbooks` の「playbook の回し方」の手順 2 で聞く。見た目の正解はどの SKILL にも無いので、見た目の出典が無ければ必ず聞く。完了条件: 各項目に出典か user の答えがある
+1. 画面を決める。次の項目を書き出し、依頼・既存の画面・文書に無いものは mode の「playbook の回し方」の手順 2 で聞く。見た目の正解はどの SKILL にも無いので、見た目の出典が無ければ必ず聞く。完了条件: 各項目に出典か user の答えがある
    - route の path
    - 操作ごとの URL の変わり方
    - loading・empty・error のときに出すもの
@@ -16,7 +16,7 @@
 5. URL の state をつなぐ（`kstack-nuqs`）
 6. VRT と E2E を分けて足す（`kstack-playwright`）。完了条件: 手順 1 の表示状態ごとに VRT が、URL の変化ごとに E2E がある
 7. 実物で確かめる。手順 1 の path と表示状態を `kstack-browse-check` で確かめる。dev server を起動できなければ、そこで止まって聞く。テストは subagent に流させる
-8. user review に出す。画面の変更は `kstack-review-exemption` の「UI が変わらない」を満たさないので、user review を省かない。bot 以外は `kstack-review-request` の「live review で起動する」で依頼する。bot は画面ごとに draft PR を出して止まり、次の画面へは user の承認の後に進む。`kstack-bot-driven-development` の「答えを待たずに次のフェーズへ進む」より、この playbook を優先する
+8. user review に出す。画面の変更は `kstack-review-exemption` の「UI が変わらない」を満たさないので、user review を省かない。bot 以外は `kstack-review-request` の「live review で起動する」で依頼する。bot は画面ごとに draft PR を出して止まり、次の画面へは user の承認の後に進む。`kstack-bot-mode` の「承認を待たずに手順 1 に戻る」より、この playbook を優先する
 
 ```text
 Bad: 似た画面を真似て余白と文言を決め、VRT が通ったので完了と報告する

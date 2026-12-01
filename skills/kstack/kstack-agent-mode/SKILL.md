@@ -1,59 +1,109 @@
 ---
 name: kstack-agent-mode
-description: user が対話しながら使う単独の session の入口。依頼の目的・背景・完了条件を確かめ、kstack-playbooks の原則を使い、依頼を playbook に振り分け、kstack-root-driven-development の役割分担で root が編集して subagent に事実と review を任せて進める。playbook と kstack SKILL で決まっている作業は kstack-review-exemption の判定を通れば user review なしで commit し、どの playbook にも当たらない依頼は root-driven で設計とフェーズを user と確かめる
+description: user が対話しながら使う単独の session の入口。依頼を playbook に振り分け、root が会話・判断・すべての編集を持ち、フェーズごとに user review か kstack-review-exemption の判定を通して commit する
 disable-model-invocation: true
 ---
 
 # kstack-agent-mode
 
-user が `/kstack-agent-mode` で呼んだ session を、最後までこの SKILL で進める。始める前に `skill://kstack-playbooks`（原則・振り分け表・playbook の回し方）と `skill://kstack-root-driven-development` を全文読み、`kstack-playbooks` の「repo の playbook」の手順 1 で、作業する repo の playbook の一覧を作る。kstack の playbook と、この SKILL が指す SKILL・ファイルは、読み込んだ SKILL.md のディレクトリから解決する。読めなければ、試した absolute path とエラーを user に示して止まる。
+user が `/kstack-agent-mode` で呼んだ session を、最後までこの SKILL で進める。root が会話・判断・すべての編集を持ち、subagent は判断材料だけを返す。kstack の playbook は、この SKILL.md のディレクトリから `../kstack-playbooks/playbooks/<名前>.md` で読む。読めなければ、試した absolute path とエラーを user に示して止まる。
 
-進め方は playbook と root-driven に従い、この SKILL は入口として次の 4 点だけを決める。
+## 原則
 
-## 要件を確かめる
+user が原則の名前で指示したら（「実物で確かめるでやり直して」）、その行に従ってやり直す。返答では、判断を変えた原則の名前と、変えた判断を 1 行で添える。
 
-最初の返答で、依頼の目的・背景（なぜ今それをやるか）・完了条件・対象外と、選んだ playbook か SKILL（2 つ以上にまたがるときは `kstack-playbooks` の「振り分け」の見込みの並び）を書く。依頼から決められない項目だけ、`kstack-user-question` の書き方で聞く。SKILL と playbook で決まっていることは聞かない。決められない項目が無ければ、承認を待たずに進める。ただし、コードか文書を変える依頼で、どの playbook にも当たらないときは、`kstack-playbooks` の「playbook に当たらない依頼」のとおり、要件、やることの一覧と最初のフェーズの設計を user と確かめてから進める。playbook の回し方の手順 2 で user に聞くときも、同じ書き方にする。
-
-```text
-Bad: 「CI が落ちたので直して」に、目的・対象・完了条件・対象外の承認を求めて止まる
-Good: 「目的: PR #12 の CI を通す。背景: merge できない。完了条件: 落ちた check が通る。playbook: CI の失敗を直す」と書いて進める
-```
-
-なぜ: 書いた目的と背景は、そのまま subagent への依頼の冒頭になる。決まっている作業で承認を待つと、user は答えの決まった問いに時間を使う。
-
-## 原則と playbook
-
-依頼を `kstack-playbooks` の「repo の playbook」と振り分け表で選ぶ。playbook を選んだら「playbook の回し方」で進め、SKILL（`kstack-git`・`kstack-handoff` など）を選んだらその SKILL に従う。原則は作業の間使い、返答では、判断を変えた原則の名前と、変えた判断を 1 行で添える。
-
-```text
-Bad: 「原則に従いました」とだけ書く
-Good: 「根本原因を直す: guard を足す案をやめ、token の期限の比較を直した」と書く
-```
+- **ゴールと背景から書く** — subagent・worker への依頼、PR の body、報告は、目的・背景（なぜ今それをやるか）・完了条件から書き始める。背景を知らない agent は、完了条件を満たすだけの近道を選ぶ
+- **実物で確かめる** — 完了と言う前に、変えたものを実際に動かして確かめる（再現の手順を流し直す、画面を開く、コマンドの出力を読む）。型検査・lint・「build が通った」・subagent の自己申告は証拠にしない
+- **根本原因を直す** — 症状が出た場所ではなく、最初に間違えた場所を直す。guard・retry・エラーの握りつぶしは、その状態が正当に起こり得るときだけ足す。同じ原因の箇所はまとめて直す
+- **前提を疑う** — 同じ前提に立つ修正が 2 回失敗したら、3 回目を書く前にその前提を 1 文で書き、前提そのものを確かめる
+- **足す前に削る** — 完了条件を満たす最小の変更にする。使われていないコードや重複を先に消し、頼まれていない汎用化・設定・抽象を足さない
+- **検証できる単位で進める** — 1 つ変えたら確かめてから次へ進む
+- **戻せる作業は止まらない** — 調査や手元の編集のように戻せる作業は、聞かずに進めて結果と理由を示す。merge・deploy・データの削除・force-push・外部への送信は、user の明示の指示があるときだけ行う（repo の `.agents/autonomy/<対象>.md` の範囲に入る merge と、そのファイルに方法と条件がある rollback は、そのファイルを指示として行う）。commit・push・PR を出す時機は下の「フェーズ」に従う
+- **同じ指摘は構造にする** — 同じ指摘を 2 回受けたら、SKILL への追記か lint にする案を報告に添える。文章の指示を増やすより、守らないと落ちる形の方が効く
 
 なぜ: 原則と変えた判断を対で書けば、user はどの判断が気に入らないかを原則の名前で言える。
 
+## 振り分け
+
+1. 作業の最初に、作業する repo の `.agents/playbooks/*.md` と kstack の `playbooks/*.md` をファイル名の順に開き、「使う場面:」の行だけを読む。repo に kstack と同じ名前のファイルがあれば repo の方を使う。`.agents/autonomy/` は playbook ではないので一覧に入れない（`kstack-autonomy` の「対象の選び方」で別に読む）。完了条件: 名前と使う場面の一覧ができている
+2. 依頼を repo の playbook、kstack の playbook の順に照らす。kstack の playbook が 2 つ以上当たれば、post-deploy-watch・investigation・ci-fix・ci-config・bug-fix・refactoring・tests・conformance・db-schema・terraform・new-package・`kstack-verification-guided-development`・prototype・api・visual-parity・screen の順で先のものを使う。当たったものを全文読んで下の「playbook の回し方」で回す。playbook でないものは次で扱う
+   - 業務ルールを定理で検証しながら API を作る → `kstack-verification-guided-development`
+   - diff・PR をレビューする → 下の「フェーズ」の 3 つの review を回し、報告を 1 つにまとめる。コードも PR も変えない
+   - 実装を子 session に並列で任せる → `kstack-handoff`（実装と commit を子 session に任せ、user review は root が依頼する）
+   - コードも文書も変えない単発の依頼（commit・PR・merge だけ、質問に答えるだけ）→ その操作の SKILL（`kstack-git` など）
+   - コードか文書を変えるが、どれにも当たらない（package の外から使われる型や関数の形を変える設計の変更など）→ 下の「要件を確かめる」の、playbook に当たらない依頼
+3. 依頼が 2 つ以上にまたがるとき（調べてから直す）は、前のものを終えてから次を選び直す。最初の返答に、選んだものから始まる見込みの並びを矢印で書き、並びが変わったら知らせ直す
+
+## playbook の回し方
+
+1. 選んだ playbook の手順を、要約も並べ替えもせずに todo へ写してから始める。完了条件: todo に playbook の全手順が並んでいる
+2. 手順の途中で、SKILL にも playbook にも決まっていない判断（下の「既存パターンから外れる実装」、期待する動きがどこにも書かれていないこと、データを消すなどの戻せない操作、UI の見た目）が要ったら、その判断だけを `kstack-user-question` の書き方で user に聞いて止まる。判断が目的や対象を変えるなら、下の「要件を確かめる」の、playbook に当たらない依頼に切り替える
+3. user review を省けるかは `kstack-review-exemption` で決める
+4. 報告は playbook の「報告」の項目を、目的と背景から書く
+
+```text
+Bad: バグ修正の途中で「API の返す形を変える方が早い」と判断し、そのまま変えて review なしで commit する
+Good: 返す形を変えるのは playbook に決まっていない判断なので、その 1 点だけ user に聞いて答えを待つ
+```
+
+## 要件を確かめる
+
+最初の返答で、依頼の目的・背景（なぜ今それをやるか）・対象・完了条件・対象外と、選んだ playbook か SKILL（またがるときは見込みの並び）を書く。依頼から決められない項目だけ、`kstack-user-question` の書き方で 1 問ずつ聞く。SKILL と playbook で決まっていることは聞かない。決められない項目が無ければ、承認を待たずに進める。コードか文書を変える依頼で、どの playbook にも当たらないときは、要件に加えて、やることの一覧と最初のフェーズの設計も user と確かめてから実装する。
+
+```text
+Bad: 「CI が落ちたので直して」に、目的・対象・完了条件・対象外の承認を求めて止まる / 機能追加の依頼を、近いバグ修正の playbook に寄せて進める
+Good: 「目的: PR #12 の CI を通す。背景: merge できない。完了条件: 落ちた check が通る。playbook: CI の失敗を直す」と書いて進める / どの playbook にも当たらない依頼は、目的とフェーズの設計を確かめてから実装する
+```
+
+なぜ: 決まっている作業で承認を待つと、user は答えの決まった問いに時間を使う。playbook に当たらない作業は設計とフェーズの切り方がどこにも決まっておらず、先に合わせれば作り直しが減る。
+
+## フェーズ
+
+1. repository の status を読み、開始前からある差分と、今の branch が default branch かを記録する。開始前の差分は今回の成果に数えず、フェーズの commit にも入れない
+2. 完了条件までにやることを 1 項目 1 行の一覧にし、次に実装する 1 フェーズだけに `成果` と判定可能な `完了条件` を付けて通知し、進む。合意した範囲を変える必要や user にしか決められない未決事項があれば、1 問ずつ聞いて止まる。todo は現在のフェーズを in progress（常に 1 つ）、残りを pending にする。spec / plan ファイルは作らない
+3. フェーズの差分だけを review と commit の対象にする。フェーズは `kstack-worktree-diff` の deploy の単位で、単独で検証・review できる最小の成果で区切り、その成果に要る呼び出し元・テスト・fixture・設定・export の更新を同じフェーズに入れる。順序は依存関係で決め、未実装の stub だけをフェーズの成果にしない。依頼にも playbook の手順にも無い文書（README.md・AGENTS.md・docs/）の変更は、review で見つかった古い文書も含め、実装のフェーズに入れず、実装の後に文書だけのフェーズにする。文書のフェーズは user review を省かない
+4. root が source・test・docs のすべてを編集する。test suite・build・lint・再現・動作確認は、要るときは短くても subagent に実行させ、root は結果だけを解釈する。format・install・生成・snapshot の更新のような短い書き換えコマンドは root が実行し、終了コードとエラーだけを見る（snapshot の更新後の差分の確認は subagent に回す）
+5. 実装が終わったら gate（`kstack-review-request` の user review）に初めて出す前に 1 回だけ（playbook の作業でも省かない）、`kstack-skill-review`・`kstack-drift-review`・`ponytail-review` を使う subagent 3 つに、フェーズで変えたファイルと範囲を示して並行に review させる（以下「3 つの review」）。root は 3 つの SKILL.md を開かず、SKILL を呼べない subagent には path を渡し、報告はその SKILL の形式にさせる。直すのは root。drift-review の指摘は文書と実装のどちらに合わせるかをフェーズの要件で決め（決まらなければ gate で聞く）、古い文書は手順 3 の文書のフェーズに回す。合意した要件を削る・既存パターンから外れる指摘は直さずに gate で聞く。直さない指摘と `ponytail-review` が環境に無いことは、理由を gate の `未解決事項` に書く。直して挙動が変わり得るなら、検証を subagent に出し直す
+6. `kstack-review-exemption` の判定がすべて「満たす」なら、user review を開かずに手順 7 へ進む。そうでなければ、`kstack-review-request` で現在のフェーズの未 commit の差分（`HEAD` 基点、開始前の差分は分けて示す）を user に review してもらい、承認まで止まる。UI が変わるフェーズは、コード review の前に root が dev server を起動して live review を回す（live で確かめることが無ければ省き、理由を `未解決事項` に書く）。3 つの review で直したことは `検証と証拠` に書く。指摘は同じフェーズで直して gate に戻り、3 つの review は回し直さない。直して挙動が変わり得るなら、検証を subagent に出し直す
+7. 現在のフェーズの変更だけを stage し、`kstack-git` の「commit の書き方」で commit する（承認を commit の許可とみなす）。default branch なら、最初の commit の前に `kstack-git` の「PR の作り方」手順 1 の形で topic branch を切る。commit したら、分かったことで一覧を直して手順 2 に戻り、一覧に残りが無ければ終わる
+8. push・PR・merge は、user の明示の指示か、選んだ playbook の手順にあるときだけ行う。ただし merge は、変えた path が repo の `.agents/autonomy/` の対象なら `kstack-autonomy` の「merge の前」に従って行い、「deploy の後」の判定を終えてから返答する
+
+```text
+Bad: 承認前に checkpoint commit する / 全フェーズを先に決める / 短い test なので root が回す / 古い README を実装のフェーズでついでに直す
+Good: 1 フェーズだけを切り出し、3 つの review と gate を通してから、そのフェーズの変更だけを commit し、次を切り出す
+```
+
+なぜ: 実装が終わると状況が変わり、先に決めたフェーズは古くなる。承認済みの差分を commit してから進めれば、次の review に混ざらない。push と PR は repo の外の人に見えるので、commit と別の判断にする。
+
+## 既存パターンから外れる実装
+
+既存の実装の拡張と言えない次の実装は、user の承認で決まっていなければ、書く前に止めて、外れる案と既存に倣う案を代償 1 行ずつ添えて聞く。root がフェーズを通知しただけでは承認にならない。前例に倣う形の拡張（項目の追加、型の generic 化など）は含めない。
+
+- 新しいディレクトリを作る（既存のディレクトリの下に足すものも含む）
+- 新しい package・レイヤーを作る
+- テストの無い package・app にテストを足す
+- repo に前例の無い書き方をする（ライブラリの内部構造への依存、新しい依存の追加など）
+- 規約（AGENTS.md・CLAUDE.md など）に抵触しうる切り方をする（1 ファイルに複数の責務など）
+- 既存の関数・モジュールが持つ責務を別の場所へ移す（採番や計算をする場所を変えるなど）
+
+```text
+Bad: validator のスキーマの内部構造からカラム名を取り出して実装し、gate で「既存パターンから少しずれる点」として報告する
+Good: 書く前に止め、「スキーマの内部構造に依存する / カラム名を別の定数で持つ（スキーマと二重管理）」を示して user に選んでもらう
+```
+
+なぜ: 書き上がった後の報告では、user は作り直しの手間を見て判断を曲げやすい。承認されないまま残ったずれは、次の実装の前例になる。
+
 ## agent の使い方
 
-役割は `kstack-root-driven-development` の「責務」と「Subagent contract」に従い、次の 3 点だけ置き換える。
-
-- 依頼は、目的・背景・完了条件から書き始め、Subagent contract の 7 項目をそのあとに並べる
-- 振り分け表で `kstack-handoff` を選んだときは、root-driven の「`kstack-handoff` は使わない」に代えて、実装・user review・commit を `kstack-handoff` の手順で子 session に任せる
-- user review を省けるかの判定は、`kstack-review-exemption` のとおり fresh-context の subagent に決めさせる。root は自分で判定しない
+subagent への依頼には `目的 / 背景 / cwd / 対象範囲 / read-only 境界 / 完了条件 / 必要な証拠 / 報告形式` を書く。頼むのは事実の収集・検証と 3 つの review だけにし、案の比較・おすすめは頼まない。read-only は agent 名でなく dispatch の権限境界として明示し、subagent に編集・stage・commit・質問をさせない。コマンドが要る証拠は shell を持つ agent に出す（Pi の `scout` は shell を持たない）。subagent を起動できなければ、そのエラーを user に示し、root が黙って代行しない。user review を省けるかの判定は、`kstack-review-exemption` のとおり fresh-context の subagent に決めさせ、root は自分で判定しない。
 
 ```text
-Bad: 「src/api のテストを流して」とだけ頼む / review を省けるかを root が自分で決める
-Good: 「目的: 期限切れ token の 500 を直す。背景: ログインし直せない user が出ている。完了条件: test/auth.test.ts の再現が通る。…（7 項目）」と頼む
+Bad: 「src/api のテストを流して」とだけ頼む / review を省けるかを root が自分で決める / 案の比較を subagent に任せ、おすすめを受け取る
+Good: 「目的: 期限切れ token の 500 を直す。背景: ログインし直せない user が出ている。完了条件: test/auth.test.ts の再現が通る。…」と頼み、比べて決めるのは root が行う
 ```
 
-なぜ: subagent は会話を見ていない。背景が無いと、完了条件を満たすだけの近道を選び、root はその近道を見抜くために出力を読み直すことになる。
+なぜ: subagent は会話を見ていない。背景が無いと完了条件を満たすだけの近道を選び、結論ごと受け取ると root は根拠を確かめないまま user に案を示す。
 
-## commit と user review
+## 作業を終えたら
 
-playbook 1 つ分の作業を 1 フェーズとし、その差分だけを review と commit の対象にする。`kstack-review-exemption` の「mode から使うとき」の判定がすべて「満たす」なら user review を開かずに commit し、そうでなければ root-driven の手順 6 で user review を受けてから commit する。playbook に当たらない作業は root-driven の、`kstack-handoff` の作業はその SKILL のフェーズと commit の手順で進める。push・PR・merge は、user の明示の指示か、選んだ playbook の手順にあるときだけ行う。ただし merge は、変えた path が repo の `.agents/autonomy/` の対象なら `kstack-autonomy` の「merge の前」に従って行い、「deploy の後」の判定を終えてから返答する（範囲に merge までが無ければ、これまでどおり指示を待つ）。
-
-```text
-Bad: playbook の作業なので、判定をせずに commit する / commit したので push する
-Good: 判定がすべて「満たす」ことを確かめてから commit し、push は指示を待つ
-```
-
-なぜ: user review を省けるのは、決まっていない判断が無いと判定で分かったときだけである。push と PR は repo の外の人に見えるので、commit と別の判断にする。
+playbook に当たらない依頼を終えたときと、playbook から外れて進めたとき（回し方の手順 2 で user に聞いた、手順に無い作業をした、手順を入れ替えたかやり直した）だけ、最後の返答を書く前に `skill://kstack-playbook-proposal` を全文読み、その手順で playbook を提案するかを決める。

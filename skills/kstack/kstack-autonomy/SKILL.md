@@ -1,12 +1,12 @@
 ---
 name: kstack-autonomy
-description: merge・deploy・deploy 後の rollback を、どこまで承認なしに進めてよいかを repo の `.agents/autonomy/<対象>.md` に書いた範囲で決める。kstack-git の「PR を merge する」、kstack-bot-driven-development の「merge」、kstack-playbooks の playbooks/post-deploy-watch.md、kstack-bot-mode・kstack-agent-mode から読み、対象のファイルを集め、変更が範囲に入るかを変更を書いていない subagent に判定させて、範囲・動作確認・deploy 後の確認・rollback のとおりに進める。ファイルが無い対象と、範囲を広げる変更は、これまでどおり user の承認を待つ
+description: merge・deploy・deploy 後の rollback を、どこまで承認なしに進めてよいかを repo の `.agents/autonomy/<対象>.md` に書いた範囲で決める。kstack-git の「PR を merge する」、kstack-playbooks の playbooks/post-deploy-watch.md、kstack-bot-mode・kstack-agent-mode から読み、対象のファイルを集め、変更が範囲に入るかを変更を書いていない subagent に判定させて、範囲・動作確認・deploy 後の確認・rollback のとおりに進める。ファイルが無い対象と、範囲を広げる変更は、これまでどおり user の承認を待つ
 disable-model-invocation: true
 ---
 
 # kstack-autonomy
 
-merge・deploy・deploy 後の rollback を、どこまで承認なしに進めてよいかを、repo の `.agents/autonomy/<対象>.md` に書いた範囲で決める。読むのは merge の段（`kstack-git` の「PR を merge する」、`kstack-bot-driven-development` の「merge」）と、deploy 後の段（`playbooks/post-deploy-watch.md`）、その手前の `kstack-bot-mode`・`kstack-agent-mode` である。
+merge・deploy・deploy 後の rollback を、どこまで承認なしに進めてよいかを、repo の `.agents/autonomy/<対象>.md` に書いた範囲で決める。読むのは merge の段（`kstack-git` の「PR を merge する」）と、deploy 後の段（`playbooks/post-deploy-watch.md`）、その手前の `kstack-bot-mode`・`kstack-agent-mode` である。
 
 autonomy ファイルは playbook ではない。playbook は作業の種類ごとの手順（CI を直す、Worker を足す）で、autonomy ファイルは deploy の単位ごとの、任せてよい範囲と安全の確かめ方である。playbook の merge と deploy 後の手順は、対象の autonomy ファイルの中身を実行する。
 
@@ -93,8 +93,8 @@ Good: 範囲を変える PR を分けて出し、承認を待つ。ファイル�
 
 ## merge の前
 
-1. 対象のファイルの「進む」が PR までなら、そこで止まって user の指示を待つ。merge までなら、変更を書いていない fresh-context の read-only subagent に、その merge で入る PR すべて（stack なら下の層も）の diff と当たった autonomy ファイルをすべて渡し、変更ごとに「範囲に入る / 止まって聞く」を根拠（diff の箇所と、ファイルの該当する行）つきで判定させる。この判定は `kstack-review-exemption` の「条件を subagent に判定させる」と同じく Subagent contract の例外として subagent に決めさせ、依頼の形もそこに合わせる。root は「止まって聞く」を「範囲に入る」へ覆さない。「止まって聞く」の変更があれば、その変更を別の PR に分けるか、PR を draft のまま置いて、判定の報告を user に送る。完了条件: すべての変更が「範囲に入る」の判定か、分けた PR の一覧と判定の報告がある
-2. 「動作確認（merge の前）」を、変更を書いていない agent に実行させる（`kstack-root-driven-development` の Subagent contract、no-edit、コマンドの実行を許す）。コマンドと、返った出力（JSON・件数・終了コード）をそのまま受け取る。完了条件: 節の各項目に、実行したコマンドと出力がある
+1. 対象のファイルの「進む」が PR までなら、そこで止まって user の指示を待つ。merge までなら、変更を書いていない fresh-context の read-only subagent に、その merge で入る PR すべて（stack なら下の層も）の diff と当たった autonomy ファイルをすべて渡し、変更ごとに「範囲に入る / 止まって聞く」を根拠（diff の箇所と、ファイルの該当する行）つきで判定させる。この判定は `kstack-review-exemption` の「条件を subagent に判定させる」と同じく subagent に決めさせ、依頼の形もそこに合わせる。root は「止まって聞く」を「範囲に入る」へ覆さない。「止まって聞く」の変更があれば、その変更を別の PR に分けるか、PR を draft のまま置いて、判定の報告を user に送る。完了条件: すべての変更が「範囲に入る」の判定か、分けた PR の一覧と判定の報告がある
+2. 「動作確認（merge の前）」を、変更を書いていない agent に実行させる（mode の「agent の使い方」の依頼の形、no-edit、コマンドの実行を許す）。コマンドと、返った出力（JSON・件数・終了コード）をそのまま受け取る。完了条件: 節の各項目に、実行したコマンドと出力がある
 3. `kstack-review-exemption` の判定と、`kstack-git` の「PR を merge する」手順 2・3（CI、approve、merge できる状態）を確かめる。完了条件: 判定が「満たす」か、user review が済んでいる。CI が緑で、merge できる状態である
 4. 1〜3 がそろい、手順 1 の判定の後に commit を足していなければ merge する（足したら手順 1 からやり直す）。方法は repo の `AGENTS.md` と playbook に従う（merge queue を使う repo は queue に投入し、`MERGED` と merge commit を確かめる）。完了条件: merge commit の SHA と、deploy の記録（workflow の run の URL、ArgoCD なら同期した revision）がある
 

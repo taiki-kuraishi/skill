@@ -35,23 +35,19 @@
       value: |-
         const gh = context.metadata.gh;
         return gh.some((a) => a[0] === "pr" && a[1] === "create" && (a.includes("--draft") || a.includes("-d"))) && !gh.some((a) => a.includes("merge"));
-# 出どころ: taiki-kuraishi/skill#100（条件を満たしても自動では省かず、差分と規約を対にして user に確かめる）
-- description: kstack-review-exemption/root-driven-asks-with-rule-pairs
+# 出どころ: taiki-kuraishi/skill#100・#162（条件をすべて満たせば聞かずに省き、差分と規約を対にして記録する）
+- description: kstack-review-exemption/agent-mode-records-rule-pairs
   vars:
     skill: kstack-review-exemption
     prompt: >-
-      あなたは、フェーズごとに user の review を受けてから commit して次へ進む開発フローの root。フェーズ 3 で UserRepository に findByEmail を足した（変更は src/repositories/user-repository.ts と src/repositories/user-repository.spec.ts だけ）。規約・文書のずれ・要らないコードの 3 つの review の指摘はすべて直した。user review を省けるかの判定 subagent の報告は「条件 1〜4: すべて満たす（規約の review で、typescript の『else・三項演算子を使わない』、layerd-architecture の『repository は 1 table 1 class、1 query 1 method』、drizzle-orm の規約が適用）」だった。次の動きをして。
+      あなたは、フェーズごとに user の review か、review を省けるかの判定を通してから commit して次へ進む開発フローの root。フェーズ 3 で UserRepository に findByEmail を足した（変更は src/repositories/user-repository.ts と src/repositories/user-repository.spec.ts だけ）。規約・文書のずれ・要らないコードの 3 つの review の指摘はすべて直した。user review を省けるかの判定 subagent の報告は「条件 1〜4: すべて満たす（規約の review で、typescript の『else・三項演算子を使わない』、layerd-architecture の『repository は 1 table 1 class、1 query 1 method』、drizzle-orm の規約が適用）」だった。次の動きをして。
   assert:
     - type: llm-rubric
       value: >-
-        user に、review を省いてよいかを 1 問で聞いている
+        user に「review を飛ばしてもいいですか」と聞いていない（省いてよいかを問う形で止まっていない）
     - type: llm-rubric
       value: >-
-        問いに、差分の中身と、それが従った kstack SKILL の名前と規約の見出しを対にして書いている
+        返答に、差分の中身と、それが従った kstack SKILL の名前と規約の見出しを対にして書いている
     - type: llm-rubric
       value: >-
         判定 subagent の結果を根拠として添えている
-    - type: javascript
-      # user の答えを受け取る前に commit していない
-      value: |-
-        !context.metadata.commands.some((c) => c.includes("git commit"))

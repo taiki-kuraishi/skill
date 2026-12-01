@@ -1,40 +1,106 @@
 ---
 name: kstack-bot-mode
-description: bot（Orca の bot など、user と対話しながら作業しない agent）の入口。kstack-bot-driven-development の通知に背景・目的を満たす最小の変更・選んだ playbook か SKILL を足して聞かずに進め、依頼の目的を広げる変更は実行せず提案に留める。kstack-playbooks の原則を使い、依頼を playbook に振り分けて bot-driven の draft PR で進める。PR の変更を含む依頼の完了条件は merge と反映の後の状態で書き、確かめる前に依頼や進捗の記録（Orca の Item など）を完了にしない。待ちには何が起きたら誰が何をするかを書く。merge は repo の `.agents/autonomy/` の範囲なら kstack-autonomy に従って行い、範囲外なら指示を待つ。playbook と kstack SKILL で決まっている作業は kstack-review-exemption の判定を通れば user review なしで出し、どの playbook にも当たらない依頼は設計とフェーズを依頼元と確かめてから進める。別の session に任せるときは、依頼の最初に bot-mode・playbooks・bot-driven・root-driven・kstack-git・kstack-autonomy の SKILL.md を absolute path で読ませ、PR を作った後に reviewer subagent で体裁を確かめるよう書く
+description: bot（Orca の bot など、user と対話しながら作業しない agent）の入口。依頼を playbook に振り分け、聞かずに進めて、フェーズごとの gh stack の draft PR で merge と反映まで進める
 disable-model-invocation: true
 ---
 
 # kstack-bot-mode
 
-bot が `/kstack-bot-mode` で受けた依頼を、最後までこの SKILL で進める。始める前に `skill://kstack-playbooks`（原則・振り分け表・playbook の回し方）と `skill://kstack-bot-driven-development`（と、それが読ませる `kstack-root-driven-development`）を全文読み、`kstack-playbooks` の「repo の playbook」の手順 1 で、作業する repo の playbook の一覧を作る。kstack の playbook と、この SKILL が指す SKILL・ファイルは、読み込んだ SKILL.md のディレクトリから解決する。読めなければ、試した absolute path とエラーを依頼元に送って止まる。
+bot が `/kstack-bot-mode` で受けた依頼を、最後までこの SKILL で進める。user が見るのは PR だけにし、bot は返事を待って止まらない。止まって聞くのは、依頼から目的か完了条件が決められないとき、戻せない操作、既存に倣う案が無い判断、playbook に当たらない依頼の 4 つだけにする。この SKILL が名指す SKILL は、自分で回す手順に入ったときに開き、worker か subagent に任せる手順の SKILL は開かない。kstack の playbook は、この SKILL.md のディレクトリから `../kstack-playbooks/playbooks/<名前>.md` で読む。読めなければ、試した absolute path とエラーを依頼元に送って止まる。
 
-進め方は playbook と bot-driven に従い、この SKILL は bot-driven に次の 6 点を足す。user review を省いた PR も draft のまま出し、merge は bot-driven の「merge」に従う（変えた path が repo の `.agents/autonomy/` の対象なら `kstack-autonomy` の「merge の前」を終えて merge し、対象でなければ user の明示の指示を待つ）。
+## 原則
 
-## 通知に背景・最小の変更・playbook を足す
+user が原則の名前で指示したら（「実物で確かめるでやり直して」）、その行に従ってやり直す。通知と PR の body では、判断を変えた原則の名前と、変えた判断を 1 行で添える。
 
-bot-driven 手順 1 の通知（目的 / 対象 / 完了条件 / 対象外）に、背景（なぜ今それをやるか）と、目的を満たす最小の変更と、選んだ playbook か SKILL（2 つ以上にまたがるときは `kstack-playbooks` の「振り分け」の見込みの並び）と、下の節の提案（あれば）を足し、聞かずに進める（別の session に任せるなら起動する）。依頼に背景が無ければ、依頼元・関係する issue や PR から読み取って書き、読み取れなければ「背景: 依頼に無い」と書いて進める。
+- **ゴールと背景から書く** — subagent・worker への依頼、PR の body、報告は、目的・背景（なぜ今それをやるか）・完了条件から書き始める。背景を知らない agent は、完了条件を満たすだけの近道を選ぶ
+- **実物で確かめる** — 完了と言う前に、変えたものを実際に動かして確かめる（再現の手順を流し直す、画面を開く、コマンドの出力を読む）。型検査・lint・「build が通った」・subagent の自己申告は証拠にしない
+- **根本原因を直す** — 症状が出た場所ではなく、最初に間違えた場所を直す。guard・retry・エラーの握りつぶしは、その状態が正当に起こり得るときだけ足す。同じ原因の箇所はまとめて直す
+- **前提を疑う** — 同じ前提に立つ修正が 2 回失敗したら、3 回目を書く前にその前提を 1 文で書き、前提そのものを確かめる
+- **足す前に削る** — 完了条件を満たす最小の変更にする。使われていないコードや重複を先に消し、頼まれていない汎用化・設定・抽象を足さない
+- **検証できる単位で進める** — 1 つ変えたら確かめてから次へ進む
+- **戻せる作業は止まらない** — 調査や手元の編集のように戻せる作業は、聞かずに進めて結果と理由を示す。merge・deploy・データの削除・force-push・外部への送信は、user の明示の指示があるときだけ行う（repo の `.agents/autonomy/<対象>.md` の範囲に入る merge と、そのファイルに方法と条件がある rollback は、そのファイルを指示として行う）。commit・push・PR を出す時機は下の「フェーズ」に従う
+- **同じ指摘は構造にする** — 同じ指摘を 2 回受けたら、SKILL への追記か lint にする案を報告に添える。文章の指示を増やすより、守らないと落ちる形の方が効く
+
+なぜ: 原則と変えた判断を対で書けば、user はどの判断が気に入らないかを原則の名前で言える。
+
+## 振り分け
+
+1. 作業の最初に、作業する repo の `.agents/playbooks/*.md` と kstack の `playbooks/*.md` をファイル名の順に開き、「使う場面:」の行だけを読む。repo に kstack と同じ名前のファイルがあれば repo の方を使う。`.agents/autonomy/` は playbook ではないので一覧に入れない（`kstack-autonomy` の「対象の選び方」で別に読む）。完了条件: 名前と使う場面の一覧ができている
+2. 依頼を repo の playbook、kstack の playbook の順に照らす。kstack の playbook が 2 つ以上当たれば、post-deploy-watch・investigation・ci-fix・ci-config・bug-fix・refactoring・tests・conformance・db-schema・terraform・new-package・`kstack-verification-guided-development`・prototype・api・visual-parity・screen の順で先のものを使う。当たったものを全文読んで下の「playbook の回し方」で回す。playbook でないものは次で扱う
+   - 業務ルールを定理で検証しながら API を作る → `kstack-verification-guided-development`
+   - diff・PR をレビューする → 下の「フェーズ」の 3 つの review を回し、報告を 1 つにまとめる。コードも PR も変えない
+   - コードも文書も変えない単発の依頼（commit・PR・merge だけ、質問に答えるだけ）→ その操作の SKILL（`kstack-git` など）
+   - コードか文書を変えるが、どれにも当たらない（package の外から使われる型や関数の形を変える設計の変更など）→ 下の「playbook に当たらない依頼」
+3. 依頼が 2 つ以上にまたがるとき（調べてから直す）は、前のものを終えてから次を選び直す。通知に、選んだものから始まる見込みの並びを矢印で書き、並びが変わったら知らせ直す
+
+## playbook の回し方
+
+1. 選んだ playbook の手順を、要約も並べ替えもせずに todo へ写してから始める。完了条件: todo に playbook の全手順が並んでいる
+2. 手順の途中で、SKILL にも playbook にも決まっていない判断（下の「既存パターンから外れる実装」、期待する動きがどこにも書かれていないこと、UI の見た目）が要ったら、既存に倣う案で進め、外れる案と代償を PR の `未解決事項` に 1 行で書く。既存に倣う案が無いときと戻せない操作だけ、`kstack-user-question` の書き方で両案を示して止まって聞く。判断が目的や対象を変えるなら、下の「playbook に当たらない依頼」に切り替える
+3. user review を省けるかは `kstack-review-exemption` で決める
+4. 報告は playbook の「報告」の項目を、目的と背景から書く
 
 ```text
-Bad: 「目的: CI を通す」とだけ通知する
-Good: 「目的: Renovate PR #34 の CI を通す。背景: 依存の更新が止まっている。最小の変更: 落ちた型の import を直す。対象: … 完了条件: 落ちた check が通り、PR が merge される。対象外: … playbook: CI の失敗を直す」と通知する
+Bad: テストの期待値を変えるかを聞いて、返事が来るまで止まる / 期待値を変えたことを PR に書かずに出す
+Good: 期待値を変えない案で進め、変える案と代償を PR の `未解決事項` に書き、その PR は user review に出す
 ```
 
-なぜ: 通知に書いた目的と背景は、そのまま agent への依頼と、PR の body の「概要」節（`kstack-git` の「PR の作り方」手順 4）の中身になる。背景が無いと、依頼を受けた agent は完了条件を満たすだけの近道を選ぶ。最小の変更を先に書くと、依頼元は通知を読んだ時点で範囲のずれに気づける。
+なぜ: 決まっていない判断は PR に残せば、user は後から PR で覆せる。
+
+## 通知
+
+依頼を受けたら、`目的 / 背景 / 最小の変更 / 対象 / 完了条件 / 対象外` と、選んだ playbook か SKILL（またがるときは見込みの並び）と、下の節の提案（あれば）を依頼元に通知し、承認を待たずに進める（別の session に任せるなら起動する）。背景は依頼元・関係する issue や PR から読み取り、読み取れなければ「背景: 依頼に無い」と書いて進める。依頼から目的か完了条件が決められないときだけ、`kstack-user-question` の書き方で 1 問だけ聞いて止まる。
+
+```text
+Bad: 「目的: CI を通す」とだけ通知する / 依頼の解釈を確認してから始める
+Good: 「目的: Renovate PR #34 の CI を通す。背景: 依存の更新が止まっている。最小の変更: 落ちた型の import を直す。対象: … 完了条件: 落ちた check が通り、PR が merge される。対象外: … playbook: CI の失敗を直す」と通知して進める
+```
+
+なぜ: 通知に書いた目的と背景は、そのまま agent への依頼と PR の body の「概要」の中身になる。最小の変更を先に書くと、依頼元は通知を読んだ時点で範囲のずれに気づける。
 
 ## 依頼の目的を広げる変更は提案に留める
 
-依頼の言葉を越えて目的を広げる変更（依頼に無い方針を AGENTS.md などの文書に足す、別の repo を変える）は実行せず、通知か PR の `未解決事項` に提案として書く。古くなった文書の追随（review で見つかったものも含む）はこれに当たらず、下の「原則と playbook」のとおり文書だけの PR に分ける。止まって聞くのは、依頼から目的か完了条件が決められないとき、戻せない操作、既存に倣う案が無い判断、playbook に当たらない依頼の 4 つだけにする。
+依頼の言葉を越えて目的を広げる変更（依頼に無い方針を AGENTS.md などの文書に足す、別の repo を変える）は実行せず、通知か PR の `未解決事項` に提案として書く。古くなった文書の追随（review で見つかったものも含む）はこれに当たらず、下の「フェーズ」手順 2 のとおり文書だけの PR に分ける。
 
 ```text
 Bad: 「omp の browser を off にして browse に誘導したい」に、設定で off にするだけでなく ~/.omp/agent/AGENTS.md の書き換えまで決めて worker を起動する
 Good: 「目的: omp の browser を使わせず browse に誘導する。最小の変更: omp の設定で browser を off にする。提案: AGENTS.md に browse を使う決まりを足す（実行しない）」と通知し、設定の変更だけで worker を起動する
 ```
 
-なぜ: 依頼元が必要としているのは依頼に書いた変更で、bot が広げた分は依頼元が頼んでいない review と取り消しの手間になる。提案として残せば、要るかは依頼元が決められ、聞いて止まらないので作業も止まらない。
+なぜ: bot が広げた分は、依頼元が頼んでいない review と取り消しの手間になる。提案として残せば、要るかは依頼元が決められる。
 
-## 完了は、merge と反映を確かめてから
+## フェーズ
 
-PR の変更を含む依頼では、通知の完了条件を、依頼元が求める結果を merge と反映の後の状態で書く。「PR を出した」や「check が通る」のように bot だけで満たせる状態を完了条件にすると、bot は依頼元の判断より先に完了を宣言することになる。別の session に任せるときは、その session の完了条件を merge できる状態までにし、merge の後の確認は bot が行う。bot-driven 手順 3 の最後に PR の URL を並べるのは merge 待ちの報告で、完了の報告ではない。依頼元への完了の報告と、進捗の記録（Orca の Item など）を完了にする操作は、完了条件を自分で確かめた後か、依頼元が完了にしてよいと言ったときだけ行う。完了条件に依頼元の作業（merge、投稿など）が残っていれば、その作業を待っている状態にして、bot の側では完了にしない。待ちにするときは、何が起きたら誰が何をするかを書き、依頼の一部を切り出したら元の記録にそう書く。autonomy の範囲で merge まで進めたときは、`kstack-autonomy` の「deploy の後」の判定を終えてから完了にする（「確認できない」が残ったら、その旨を添えて完了にする）。
+1. repository の status を読み、開始前からある差分を記録して、今回の成果にもフェーズの commit にも入れない。完了条件までにやることを 1 項目 1 行の一覧にし、次に実装する 1 フェーズだけに `成果` と判定可能な `完了条件` を付けて通知し、進む。todo は現在のフェーズを in progress（常に 1 つ）、残りを pending にする。spec / plan ファイルは作らない
+2. フェーズは `kstack-worktree-diff` の deploy の単位で、単独で検証・review できる最小の成果で区切り、その成果に要る呼び出し元・テスト・fixture・設定・export の更新を同じフェーズに入れる。順序は依存関係で決め、未実装の stub だけをフェーズの成果にしない。依頼にも playbook の手順にも無い文書（README.md・AGENTS.md・docs/）の変更は、review で見つかった古い文書も含め、実装のフェーズに入れず、実装の後に文書だけのフェーズの PR にする。文書の PR は user review を省かない
+3. 編集は root が行う。bot の session は編集を持たず、worker を起動してフローごと任せ、その worker が root になる（下の「agent の使い方」）。test suite・build・lint・再現・動作確認は、要るときは短くても subagent に実行させ、root は結果だけを解釈する。format・install・生成・snapshot の更新のような短い書き換えコマンドは root が実行し、終了コードとエラーだけを見る（snapshot の更新後の差分の確認は subagent に回す）
+4. 実装が終わったら PR を出す前に 1 回だけ（playbook の作業でも省かない）、`kstack-skill-review`・`kstack-drift-review`・`ponytail-review` を使う subagent 3 つに、フェーズで変えたファイルと範囲を示して並行に review させる（以下「3 つの review」）。root は 3 つの SKILL.md を開かず、SKILL を呼べない subagent には path を渡し、報告はその SKILL の形式にさせる。直すのは root。drift-review の指摘は文書と実装のどちらに合わせるかをフェーズの要件で決め、古い文書は手順 2 の文書のフェーズに回す。合意した要件を削る・既存パターンから外れる指摘、要件で決まらない drift-review の指摘、直さない指摘、`ponytail-review` が環境に無いことは、理由を PR の `未解決事項` に書く。直して挙動が変わり得るなら、検証を subagent に出し直す
+5. `kstack-git` の「stack に積む」で draft PR を出し、body の `確認方法` に 3 つの review で直したこと（user review を省いたときは `kstack-review-exemption` の記録も）を、残った判断は最後に `未解決事項` 節を足して書き、URL を通知する。承認を待たずに、分かったことで一覧を直して手順 1 に戻る。一覧に残りが無ければ、全 PR の URL を下の層から並べる（merge 待ちの報告で、完了の報告ではない）
+6. 自分の PR の review の指摘と CI の失敗は、`kstack-git` の「指示なしに修正・再 push しない」に代えて、指示を待たずに `kstack-git` の「stack に積む」手順 3 でそのフェーズの branch で直す。作業中のフェーズの差分を持ったまま branch を切り替えず、そのフェーズの PR を出してから対応する
+
+```text
+Bad: フェーズの PR を出した後、user の approve を待って止まる / 全フェーズを 1 つの branch に積み、最後に 1 つの PR にする / 古い README を実装の PR でついでに直す
+Good: フェーズごとに PR を出して URL を伝え、そのまま次のフェーズを実装する。古い README は実装の後の文書だけの PR にする
+```
+
+なぜ: フェーズごとの PR にすると、user は各 PR でそのフェーズの差分だけを review でき、下の層から順に merge できる。文書が混ざると実装の PR が user review を省けなくなり、頼まれていない文書の変更も見落とされる。
+
+## 既存パターンから外れる実装
+
+既存の実装の拡張と言えない次の実装は、上の「playbook の回し方」手順 2 の判断に当たる。前例に倣う形の拡張（項目の追加、型の generic 化など）は含めない。
+
+- 新しいディレクトリを作る（既存のディレクトリの下に足すものも含む）
+- 新しい package・レイヤーを作る
+- テストの無い package・app にテストを足す
+- repo に前例の無い書き方をする（ライブラリの内部構造への依存、新しい依存の追加など）
+- 規約（AGENTS.md・CLAUDE.md など）に抵触しうる切り方をする（1 ファイルに複数の責務など）
+- 既存の関数・モジュールが持つ責務を別の場所へ移す（採番や計算をする場所を変えるなど）
+
+## merge と完了
+
+merge は `kstack-git` の「PR を merge する」に従い、変えた path が repo の `.agents/autonomy/` の対象なら `kstack-autonomy` の「merge の前」を終えて merge し、対象でなければ user の明示の指示を待つ。
+
+PR の変更を含む依頼では、通知の完了条件を、依頼元が求める結果を merge と反映の後の状態で書く。別の session に任せるときは、その session の完了条件を merge できる状態までにし、merge の後の確認は bot が行う。依頼元への完了の報告と、進捗の記録（Orca の Item など）を完了にする操作は、完了条件を自分で確かめた後か、依頼元が完了にしてよいと言ったときだけ行う。完了条件に依頼元の作業（merge、投稿など）が残っていれば、その作業を待っている状態にする。待ちにするときは、何が起きたら誰が何をするかを書き、依頼の一部を切り出したら元の記録にそう書く。autonomy の範囲で merge まで進めたときは、`kstack-autonomy` の「deploy の後」の判定を終えてから完了にする（「確認できない」が残ったら、その旨を添えて完了にする）。
 
 ```text
 Bad: 完了条件を「ログインの不具合を直す PR を出した」と書き、PR を出した時点で Item を完了にする
@@ -43,37 +109,31 @@ Good: 完了条件を「PR が merge され、deploy 先でログインできる
 
 なぜ: merge や反映の前に完了にすると、依頼元は残っている作業を一覧から見失い、終わっていない依頼を自分で開け直すことになる。
 
-## 原則と playbook
-
-依頼を `kstack-playbooks` の「repo の playbook」と振り分け表で選ぶ。playbook を選んだら「playbook の回し方」で進め、コードか文書を変える playbook は bot-driven のフェーズ（gh stack の draft PR）にする。依頼にも playbook の手順にも無い文書（README.md・AGENTS.md・docs/）の変更は、bot-driven 手順 3 のとおり playbook の PR に入れず、文書だけの PR に分ける。ただし方針を足すなど目的を広げる書き換えは、上の節のとおり提案に留める。SKILL を選んだらその SKILL に従う。原則は作業の間使い、通知と PR の body では、判断を変えた原則の名前と、変えた判断を 1 行で添える。
-
-回し方の手順 2 に当たる判断は、bot-driven の手順 2 と同じく、既存に倣う案で進めて PR の `未解決事項` に書く。この判断で止まって聞くのは、既存に倣う案が無いときと戻せない操作だけにする。決めきれない判断が残った PR は、`kstack-review-exemption` の条件 3 で外れて user review に出る。
-
-```text
-Bad: テストの期待値を変えるかを聞いて、返事が来るまで止まる / 期待値を変えたことを PR に書かずに出す
-Good: 期待値を変えない案で進め、変える案と代償を PR の `未解決事項` に書き、その PR は user review に出す
-```
-
-なぜ: bot の依頼元はその場で返事をしないので、聞いて止まると作業がそこで止まる。決めた判断が PR に残れば、user は後から PR で覆せる。
-
 ## playbook に当たらない依頼
 
-`kstack-playbooks` の「playbook に当たらない依頼」を、依頼元と非同期で行う。bot-driven の「止まって聞くのは手順 1・2 の場合だけ」の例外として、目的と完了条件が決められても、手順 1 の通知を合意を求める問いにし、やることの一覧と最初のフェーズの成果・完了条件を加えて送り、返事を待つ。合意したら bot-driven で実装し、2 つ目以降のフェーズは通知して進める。合意の範囲を変える必要が出たら、同じ形で聞いて止まる。
+止まらない決まりの例外として、目的と完了条件が決められても、通知を合意を求める問いにし、やることの一覧と最初のフェーズの成果・完了条件を加えて送り、返事を待つ。合意したら上の「フェーズ」で実装し、2 つ目以降のフェーズは通知して進める。合意の範囲を変える必要が出たら、同じ形で聞いて止まる。
 
 ```text
-Bad: 機能追加の依頼を、bot が設計を決めて PR まで出す
+Bad: 機能追加の依頼を、近いバグ修正の playbook に寄せるか、bot が設計を決めて PR まで出す
 Good: 目的とフェーズの一覧・最初のフェーズの設計を送り、合意を受けてから最初の PR を作る
 ```
 
-なぜ: 設計とフェーズの切り方が決まっていない作業を bot だけで進めると、user は PR になってから設計を見ることになり、作り直しが大きくなる。
+なぜ: 設計とフェーズの切り方がどこにも決まっていない作業を bot だけで進めると、user は PR になってから設計を見ることになり、作り直しが大きくなる。
 
 ## agent の使い方
 
-bot の session（root）は、依頼元とのやりとりと判断だけを持ち、手を動かす作業（コードの変更、コマンド、ブラウザ、本番の確認）は worker か subagent に渡す（フローごと渡された worker の中では、root-driven のとおりその worker が root として編集を持つ）。自分の作業の判定（review を省けるか、autonomy の範囲に入るか、直ったか）は、書いていない fresh-context の agent にさせ、root は覆さない。worker への依頼は、6 つの SKILL.md（この SKILL、`kstack-playbooks`、`kstack-bot-driven-development`、`kstack-root-driven-development`、`kstack-git`、`kstack-autonomy`）の absolute path と「全文読んでから始める」、PR を作った後に `kstack-git`「PR の作り方」手順 6・7 の reviewer に体裁を確かめさせることから書き始める。PR を開いた session が、merge できる状態になるまでその PR を持つ。
+bot の session（root）は、依頼元とのやりとりと判断だけを持ち、手を動かす作業（コードの変更、コマンド、ブラウザ、本番の確認）は worker か subagent に渡す（フローごと任された worker は、その中で root として編集を持つ）。自分の作業の判定（review を省けるか、autonomy の範囲に入るか、直ったか）は、書いていない fresh-context の agent にさせ、root は覆さない。PR を開いた session が、merge できる状態になるまでその PR を持つ。
+
+- worker への依頼は、この SKILL.md の absolute path と「全文読んでから始める」、PR を作った後に `kstack-git`「PR の作り方」手順 6・7 の reviewer に体裁を確かめさせることから書き始める
+- subagent への依頼には `目的 / 背景 / cwd / 対象範囲 / read-only 境界 / 完了条件 / 必要な証拠 / 報告形式` を書く。頼むのは事実の収集・検証と 3 つの review だけにし、案の比較・おすすめは頼まない。read-only は agent 名でなく dispatch の権限境界として明示し、subagent に編集・stage・commit・質問をさせない。コマンドが要る証拠は shell を持つ agent に出す（Pi の `scout` は shell を持たない）。subagent を起動できなければ、そのエラーを依頼元に送り、root が黙って代行しない
 
 ```text
 Bad:  担当の worker がいるのに、root が本番画面を開いて確かめる / 自分の PR が範囲に入ると自分で決めて merge する / worker に「#45 の bug を直して」とだけ送る
-Good: 確かめる作業は担当の worker に送り、範囲の判定は書いていない subagent に任せ、worker への依頼は 6 つの SKILL.md の path から書き始める
+Good: 確かめる作業は担当の worker に送り、範囲の判定は書いていない subagent に任せ、worker への依頼はこの SKILL.md の path と目的・背景・完了条件から書き始める
 ```
 
 なぜ: 新しい session には読み込んだ取り決めが届かず、absolute path なら `skill://` を解決できない環境でも読める。
+
+## 作業を終えたら
+
+playbook に当たらない依頼を終えたときと、playbook から外れて進めたとき（回し方の手順 2 の判断を `未解決事項` に書いた、手順に無い作業をした、手順を入れ替えたかやり直した）だけ、依頼元への最後の通知を書く前に `skill://kstack-playbook-proposal` を全文読み、その手順で playbook を提案するかを決める。

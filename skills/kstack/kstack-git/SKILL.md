@@ -68,7 +68,7 @@ Good: push した SHA の CI を完了まで監視し、成功・失敗と実行
 
 ## PR の作り方
 
-1. `git status --short` で PR に含める未 commit の変更があれば、先に commit する。現在の branch が default branch（`gh repo view --json defaultBranchRef --jq .defaultBranchRef.name`）なら、変更内容を表す kebab-case の branch を `git switch -c <topic>` で作ってから commit する。commit は上の「commit の書き方」に従う（emoji の有無は PR の指示と同じにする）。commit の後、`git fetch origin <default branch>` で最新の default branch を取り込む。まだ push していない branch は `git rebase --autostash origin/<default branch>`、push 済みの branch は force push を避けて `git merge --autostash origin/<default branch>` のあと `git push` する。conflict が出たら直してから次へ進む。gh stack に積む branch は、この取り込みをせず `kstack-bot-driven-development` の「フェーズを stack に積む」に従う
+1. `git status --short` で PR に含める未 commit の変更があれば、先に commit する。現在の branch が default branch（`gh repo view --json defaultBranchRef --jq .defaultBranchRef.name`）なら、変更内容を表す kebab-case の branch を `git switch -c <topic>` で作ってから commit する。commit は上の「commit の書き方」に従う（emoji の有無は PR の指示と同じにする）。commit の後、`git fetch origin <default branch>` で最新の default branch を取り込む。まだ push していない branch は `git rebase --autostash origin/<default branch>`、push 済みの branch は force push を避けて `git merge --autostash origin/<default branch>` のあと `git push` する。conflict が出たら直してから次へ進む。gh stack に積む branch は、この取り込みをせず下の「stack に積む」に従う
 2. `git log --oneline @{u}..HEAD`（upstream が無ければ `git log --oneline -10`）と `git diff @{u}...HEAD --stat` で内容を把握する。未 push なら先に `git push -u origin HEAD` する
 3. title は英語 1 行で `<emoji> <prefix>: <summary>`（emoji 不要の指示があれば `<prefix>: <summary>`）。prefix は commit と同じ選び方にする
 4. body は日本語で書く。`pull_request_template.md`・`PULL_REQUEST_TEMPLATE.md`・`.github/pull_request_template.md`・`.github/PULL_REQUEST_TEMPLATE/` 配下のテンプレートがあればその構成に従い、無ければ「概要 / 変更内容 / 確認方法」の 3 節にする。内容のヒントが指示に無ければ diff から推測する
@@ -78,6 +78,23 @@ Good: push した SHA の CI を完了まで監視し、成功・失敗と実行
 
 なぜ: draft で作ると、CI と自分の確認が済む前に review を頼まずに済む。default branch で直接 commit しないので、PR の差分が topic branch に閉じる。agent は `gh pr create` の引数や template を取りこぼしやすく、作った本人は自分の書いた本文の漏れに気づきにくいので、別の subagent に確かめさせる。commit・PR の作成は、文脈を持つ作業した agent が行い、subagent は確認だけをする。作成を subagent に任せない。
 
+### stack に積む
+
+フェーズごとの PR（`kstack-bot-mode`）は gh stack で積む。手順 1・2・5 の代わりに次を行い、手順 3・4・6・7 はそのまま使う。
+
+1. フェーズの実装を始める前に branch を作る。最初のフェーズは `git fetch origin <default branch>` のあと `git switch <default branch>` と `git merge --ff-only origin/<default branch>` で手元を進めてから `gh stack init <topic>`、2 つ目からは `gh stack sync` のあと `gh stack add <topic>`（`-m`・`-A` を付けない）。`<topic>` はフェーズの成果を表す kebab-case にする。既に PR のある branch から始めるときは `gh stack init --base <default branch> <その branch>` で取り込み、`gh stack sync` してから `gh stack add` する
+2. 現在のフェーズの変更だけを stage し、上の「commit の書き方」で commit して、`gh stack sync` で default branch を取り込む（conflict すると sync は全 branch を戻して止まるので、`gh stack rebase` で解く）。`gh stack submit --auto` で push して draft PR を作り、`gh pr edit <URL>` で手順 3・4 の title と body にし、`--add-assignee @me` を付ける。手順 6 では base が 1 つ下の層の branch（最初は default branch）かも確かめさせる。CI は上の「push した commit の CI を完了まで監視する」を background job で行い、終わるのを待たずに次のフェーズへ進む
+3. 出した PR を直すときは、`gh stack checkout <PR URL>` で移って直し、上の「commit の書き方」で commit して、`gh stack rebase --upstack` で上の層に伝えて `gh stack push` する（conflict は上の層で解き、`gh stack rebase --continue`）。指摘の PR に直したことを返信し、上の層の PR の説明が古くなったら body に追記する
+
+`gh stack sync` は stack の branch をすべて rebase して force push する（`--force-with-lease --atomic`）。自分の stack では、原則「戻せる作業は止まらない」の force-push の例外として指示を待たずに行う。
+
+```text
+Bad: gh stack submit の自動の title・空の body のまま通知する / 指摘を最上段の branch で直す / 直した branch だけ push し、上の層を古い base のままにする
+Good: submit 後に title・body・assignee を直してから URL を伝える。指摘された PR の branch で直し、--upstack で上の層に伝えてから gh stack push する
+```
+
+なぜ: `--auto` の PR は title が branch 名、body が空で、user が一覧から内容を読めない。指摘されたフェーズ以外で直すと、その PR の差分に修正が現れず、上の層に伝えないと上の PR に古い差分が混ざる。
+
 ## PR を merge する
 
 PR を作った後は merge しない。merge するかどうかとそのタイミングは user に聞き、明示の指示があってから行う（root の配下の子は、user の指示を root から受け取ったときだけ行う）。変えた path が repo の `.agents/autonomy/<対象>.md` の対象に入り、そのファイルの「承認なしで進める範囲」に merge までが書かれているときは、指示を待たずに `skill://kstack-autonomy` の「merge の前」を終えてから merge する。当たるファイルが無いとき、「merge の前」手順 1 の判定に「止まって聞く」があるとき、`kstack-autonomy` の決まり 2・3 を満たさないときは、これまでどおり指示を待つ。root の配下の子は、autonomy の範囲でも root の指示を待つ。
@@ -86,6 +103,8 @@ PR を作った後は merge しない。merge するかどうかとそのタイ�
 2. `gh pr checks <URL> --watch` で CI が通ることを確かめる。落ちたら直さずに、原因と修正案を指示した相手に伝える
 3. `gh pr view <URL> --json reviewDecision,mergeStateStatus` で、required review の approve がそろい（`reviewDecision` が `REVIEW_REQUIRED`・`CHANGES_REQUESTED` でない）、merge できる状態（`mergeStateStatus` が `CLEAN` など）かを確かめる
 4. そろっていれば `gh pr merge <URL> --squash`（repo が squash を許していなければ、許されている方法）で merge し、PR の URL と merge commit を伝える。そろっていなければ merge せず、PR の URL・`reviewDecision`・`mergeStateStatus` を伝える。`--admin` などで branch protection を迂回しない
+
+stack は、merge する PR（指示があればその PR、autonomy で進むときは範囲に入る最も上の層の PR）とその下の層のすべてで手順 1〜3 を確かめ（autonomy で進むときは全層が範囲に入ることも）、`gh stack merge <merge する PR 番号> --squash --yes` で下の層からまとめて入れる。1 つでも確かめられない層（user review を待つ層を含む）があれば、その層の上で止める。`gh stack merge` は draft でないことしか確かめず、指定した PR より下の層をすべて一度に merge するので、上だけを入れる手段が無い。
 
 ```text
 Bad: user review が承認された / PR を作ってと言われた → そのまま gh pr merge / autonomy の範囲なので、書いた本人が範囲を判定し動作確認を流して merge

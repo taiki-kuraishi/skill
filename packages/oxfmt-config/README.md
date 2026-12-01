@@ -201,10 +201,6 @@ oxfmt で表せる規約は無い。
 
 設定は作らない。規約の一覧は `@taiki-kuraishi/oxlint-config` の README の kstack-agent-mode の節と同じ。全規約が agent の対話・作業手順で、整形の選択肢に無い。
 
-### kstack-bot-driven-development
-
-設定は作らない。規約の一覧は `@taiki-kuraishi/oxlint-config` の README の kstack-bot-driven-development の節と同じ。全規約が agent の作業手順と Git・GitHub の操作で、整形の選択肢に無い。
-
 ### kstack-bot-mode
 
 設定は作らない。規約の一覧は `@taiki-kuraishi/oxlint-config` の README の kstack-bot-mode の節と同じ。全規約が agent の対話・作業手順と Git・GitHub の操作で、整形の選択肢に無い。
@@ -212,14 +208,6 @@ oxfmt で表せる規約は無い。
 ### kstack-user-question
 
 設定は作らない。規約の一覧は `@taiki-kuraishi/oxlint-config` の README の kstack-user-question の節と同じ。全規約が agent の対話手順で、整形の選択肢に無い。
-
-### kstack-root-driven-development
-
-oxfmt で表せる規約は無い。UI のフェーズの live review の規約だけを載せる。user への聞き方の規約は kstack-user-question の節に移した。
-
-| 規約                                                                                                                                                 | 設定 / 表せない理由                              |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| UI が変わるフェーズは root が dev server を起動して live review を先に回し、指摘を直してからコード review に進む。省くなら理由を `未解決事項` に書く | 表せない。agent の作業手順で、整形の選択肢に無い |
 
 ### kstack-review-exemption
 

@@ -33,7 +33,7 @@ describe("skillReread", () => {
   it("read した skill:// と skill-prompt の SKILL を、重複なしで読み込んだ順に followUp で再読させる", () => {
     // Arrange
     const { handlers, sent, ctx } = setup([
-      skillPrompt("kstack-root-driven-development"),
+      skillPrompt("kstack-agent-mode"),
       readCall("skill://kstack-git"),
       readCall("skill://crit/references/cli.md:10-20"),
       readCall("skill://kstack-git:raw"),
@@ -49,7 +49,7 @@ describe("skillReread", () => {
     // Assert
     expect(sent).toEqual([
       [
-        "compaction 前に読み込んだ SKILL を読み直してください: skill://kstack-root-driven-development, skill://kstack-git, skill://crit",
+        "compaction 前に読み込んだ SKILL を読み直してください: skill://kstack-agent-mode, skill://kstack-git, skill://crit",
         { deliverAs: "followUp", attribution: "agent" },
       ],
     ]);
