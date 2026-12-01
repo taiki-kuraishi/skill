@@ -178,6 +178,10 @@ oxfmt で表せる規約は無い。命名と matcher の部分検出は `@taiki
 | VRT の認可状態は前提データとして describe 単位で固定する                                          | 表せない。oxfmt は test を describe に分けない                                  |
 | Playwright で確かめるのは VRT の見た目と E2E の URL だけにする                                    | 表せない。oxfmt はテストを削除しない                                            |
 
+### kstack-dependency-versions
+
+oxfmt で表せる規約は無い。理由は [oxlint-config の対応表](../oxlint-config/README.md#kstack-dependency-versions) を参照。
+
 ### kstack-drizzle-orm
 
 oxfmt で表せる規約は無い。

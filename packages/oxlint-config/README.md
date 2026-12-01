@@ -347,6 +347,16 @@ live review と、その後の変更で入った規約だけを載せる。設�
 
 規約ではないが、`plugins` に `vitest` を入れると有効になる `vitest` の correctness の既定ルール（`expect-expect`・`no-focused-tests` など 16 個）を `"off"` にする。`testing` を足しても、日本語名のテストに `valid-title` 以外の指摘が増えないようにするため。extends した設定の `"off"` は利用側の `categories` より優先されるので、これらのルールを使う利用側は自分の `rules` に書いて有効にする。
 
+### kstack-dependency-versions
+
+設定は作らない。複数の設定ファイルと GitHub・Git の状態を対象にするため。
+
+| 規約                                                                                                           | ルール / 表せない理由                                               |
+| -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `package.json`（catalog を含む）・`mise.toml` の `[tools]`・Terraform の `required_providers` に完全な版を書く | 表せない。oxlint のルールはこれらの設定ファイルの版指定を検査しない |
+| 版は Renovate の PR だけで上げる                                                                               | 表せない。oxlint は PR の作成元を検査しない                         |
+| `mise.lock` を commit し、版と同じ commit で更新する                                                           | 表せない。oxlint は Git の追跡状態や commit の差分を検査しない      |
+
 ### kstack-drizzle-orm
 
 3 規約すべてを載せる。「親を消すときの子の行は、外部キーの onDelete で DB に消させる」は 3 行に分けて載せる。設定は作らない。
