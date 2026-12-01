@@ -117,6 +117,8 @@ root の `lefthook.yml` に `glob_matcher: doublestar`（lefthook 2.0.4 以降�
 
 lefthook の job と CI は `mise run <task>` を呼ばず、対応する mise タスクと同じ生コマンドを書く。検査を足す・変えるときは、mise タスク・CI・lefthook を同時に直す。
 
+`actions.lock` の検査は `kstack-github-actions` の「actions は版の tag で書き、actions.lock で固定する」に従い、CI と手元で検証モードを分ける。
+
 ```yaml
 # Bad
 - name: lint-ts

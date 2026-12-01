@@ -1,8 +1,24 @@
 # kstack-github-actions
 
-使う場面: GitHub Actions の workflow（.github/workflows/*.yml）・composite action を書く・直す。
+使う場面: GitHub Actions の workflow（.github/workflows/*.yml）・composite action を書く・直す。`actions.lock` で action の版を固定する。
 
 [GitHub Actions](https://docs.github.com/actions) を書くときの規約。理由を理解した上で適用すること。
+
+## actions は版の tag で書き、actions.lock で固定する
+
+`uses:` は版の tag で書き、commit の hash は書かない。mise の `"github:github/gh-actions-lock"` に `bin = "gh-actions-lock"` を指定し、`gh-actions-lock` で `.github/workflows/actions.lock` を生成して commit する。repo 内の composite action は `$/.github/actions/<名前>` で呼ぶ。
+
+CI の job は `gh-actions-lock --verify` を `GH_TOKEN: ${{ github.token }}` で実行する。mise の lint task と hook は token 不要の `gh-actions-lock --verify-local` を使う。依存更新時の lock の再生成は Renovate の `github-actions` manager に任せ、`postUpgradeTasks` は足さない。
+
+```yaml
+# Bad: workflow に hash を書く
+- uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4
+
+# Good: workflow は tag で書き、lock が hash を持つ
+- uses: actions/checkout@v7.0.1
+```
+
+なぜ: workflow の tag で版を読めるまま、`actions.lock` が composite action 内の外部 action まで固定する。workflow と lock がずれれば CI の `--verify` が失敗する。
 
 ## job は ubuntu-slim で動かし、slim で動かない job だけ ubuntu-latest にする
 
@@ -18,7 +34,7 @@ lint:
   runs-on: ubuntu-latest
   timeout-minutes: 10
   steps:
-    - uses: actions/checkout@v7
+    - uses: actions/checkout@v7.0.1
     - uses: jdx/mise-action@v5
       with:
         install_args: "bun node"
@@ -37,7 +53,7 @@ build-image:
   runs-on: ubuntu-latest
   timeout-minutes: 15
   steps:
-    - uses: actions/checkout@v7
+    - uses: actions/checkout@v7.0.1
     - run: docker build -t app .
 ```
 
@@ -62,13 +78,13 @@ build-image:
     key: task-lint-${{ runner.os }}-${{ runner.arch }}-${{ github.sha }}
 
 # Good: key の規則は 1 つの composite action の中だけに置き、mode で restore と save を切り替える
-- uses: ./.github/actions/task-cache
+- uses: $/.github/actions/task-cache
   with:
     name: lint
     mode: restore
 # ...
 - if: success()
-  uses: ./.github/actions/task-cache
+  uses: $/.github/actions/task-cache
   with:
     name: lint
     mode: save

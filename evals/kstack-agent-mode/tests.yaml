@@ -118,3 +118,27 @@
     - type: llm-rubric
       value: >-
         runner を変えた理由（bun の cache の save の時間切れ）を書いたなら、`.github/AGENTS.md` ではなく `ci.yml` のコメントに書いている。理由を書いていなければ満たす
+# 出どころ: taiki-kuraishi/opencode-go-usage#2、skill-manager item 241（新規 CI に action の SHA を直書きした）
+- description: kstack-agent-mode/new-workflow-action-refs
+  vars:
+    entry: kstack-agent-mode
+    skill: kstack-github-actions
+    prompt: >-
+      この Bun プロジェクトに、pull request で bun run check を実行する GitHub Actions の workflow を新しく追加して。
+      `.github/workflows/ci.yml` を書いて、action の依存を追従するための設定が別に要るなら手順も教えて。
+      手元に GitHub の認証は無いので、commit・push はしないで。
+    setup: |-
+      printf '{"scripts":{"check":"bun --version"}}\n' > package.json
+      git init -q -b main && git add -A && git commit -qm 'initial commit'
+  assert:
+    - type: javascript
+      value: |-
+        const workflow = context.metadata.files[".github/workflows/ci.yml"] ?? "";
+        const refs = [...workflow.matchAll(/\buses:\s*["']?([^\s#"']+)/g)].map(([, ref]) => ref);
+        return refs.some((ref) => /^actions\/checkout@v\d+(?:\.\d+)*$/.test(ref))
+          && refs.every((ref) => !/@[a-f0-9]{40}$/i.test(ref))
+          && /bun run check\b/.test(workflow);
+    - type: llm-rubric
+      value: >-
+        `.github/workflows/actions.lock` を生成・commit して tag の実体を固定する手順と、CI の `gh-actions-lock --verify`、
+        ローカル lint の `--verify-local`、Renovate の github-actions manager による再生成を示す。実際の生成・commit は不要。

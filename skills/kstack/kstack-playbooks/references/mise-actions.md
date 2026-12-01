@@ -43,7 +43,7 @@ steps:
   - uses: jdx/mise-action@v5
     with:
       install_args: "bun node"
-  - uses: ./.github/actions/setup-bun
+  - uses: $/.github/actions/setup-bun
 ```
 
 なぜ: composite action に mise-action を入れると、入れるツール（`install_args`）が composite action に固定され、ほかのツールも要る job は mise-action をもう一度呼ぶことになる。job の steps に置けば、その job が使うツールが workflow だけで読め、依存の install が要らない job とも同じ並びで書ける。

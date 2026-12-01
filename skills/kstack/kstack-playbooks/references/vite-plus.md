@@ -52,13 +52,13 @@ CI の runner は毎回まっさらな状態で始まるので、`vp run` にし
 
 ```yaml
 # job（setup-bun は依存の install までを持つ composite action）
-- uses: ./.github/actions/setup-bun
-- uses: ./.github/actions/vite-task-cache
+- uses: $/.github/actions/setup-bun
+- uses: $/.github/actions/vite-task-cache
   with:
     mode: restore
 - run: bun vp run lint
 - if: success()
-  uses: ./.github/actions/vite-task-cache
+  uses: $/.github/actions/vite-task-cache
   with:
     mode: save
 ```
