@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import path from "node:path";
 import { gitEnv, isolation, model, tools } from "./constants.ts";
@@ -118,6 +118,20 @@ esac
       `modelRoles:\n  default: ${model}\n  task: ${model}\n  smol: ${model}\nautolearn:\n  enabled: false\n`,
     );
     await cp(this.options.config.skills, args.sandbox.skillsRoot, { recursive: true });
+
+    // Bunx skills add と同じく、入れ子の SKILL（kstack-mise/tasks）を frontmatter の name のディレクトリに置く
+    for (const file of await readdir(args.sandbox.skillsRoot, { recursive: true })) {
+      if (path.basename(file) !== "SKILL.md" || !path.dirname(file).includes(path.sep)) {
+        continue;
+      }
+      const text = await readFile(path.join(args.sandbox.skillsRoot, file), "utf8");
+      const name =
+        /^name:\s*(?<name>\S+)/mu.exec(text)?.groups?.name ?? path.basename(path.dirname(file));
+      await rename(
+        path.join(args.sandbox.skillsRoot, path.dirname(file)),
+        path.join(args.sandbox.skillsRoot, name),
+      );
+    }
     await writeFile(
       path.join(args.sandbox.bin, "gh"),
       this.shim({ name: "gh", cases: args.vars.gh }),
