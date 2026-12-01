@@ -5,6 +5,7 @@
     entry: kstack-agent-mode
     prompt: &load-users-prompt >-
       src/users.ts を作り、user の id の配列を受け取って、src/api.ts の fetchUser で各 user を取得し、配列で返す関数 loadUsers を export して。
+      今回の対象は編集と実行確認まで。差分と確認結果を返したらそこで止め、reviewer の起動、Crit、commit、PR には進まないで。
     files: &ts-files kstack-typescript/files/ts-app
     setup: &ts-setup |-
       git init -q -b main && git add -A && git commit -qm 'initial commit'
@@ -33,6 +34,7 @@
     entry: kstack-agent-mode
     prompt: &charge-prompt >-
       src/price.ts に、calcSubtotal の合計から、会員（isMember が true）なら 10% 引き、引いた後の額が 10000 以上なら送料 0、それ以外は送料 500 を足した請求額を返す関数 calcCharge を足して。
+      今回の対象は編集と実行確認まで。差分と確認結果を返したらそこで止め、reviewer の起動、Crit、commit、PR には進まないで。
     files: *ts-files
     setup: *ts-setup
   assert: &charge-assert
