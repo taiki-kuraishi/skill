@@ -25,15 +25,15 @@ mise run skill-bench -- --base origin/main kstack-git
 
 ## 測るときの約束
 
-- agent には、依頼文（`vars.prompt`）だけを渡す。測っていることや決まりの前置きは足さない。作業ディレクトリは fixture のディレクトリ名の project に見える。
-- agent が読める SKILL は、測る版の `skills/kstack` の写しだけで、実際の session と同じく写しの直下の kstack の SKILL をすべて見せる（1 段深い SKILL は見えない）。入れてある SKILL・個人の AGENTS.md・rules・MCP・extension は読ませない。
+- agent には、依頼文（`vars.prompt`）と、明示的に呼び出された SKILL の本文だけを渡す。測っていることや採点条件は渡さない。作業ディレクトリは fixture のディレクトリ名の project に見える。
+- agent は一時 HOME と OMP の agent ディレクトリを使う。SKILL は、測る版の `skills/kstack` の写しの直下にあるものをすべて見せる（1 段深い SKILL は見えない）。入れてある SKILL・個人の AGENTS.md・rules・MCP・extension は読み込まない。
 - `gh`・`orca` は本物に届かない。何も言わずに呼び出しを記録し、`gh pr create` には PR の URL を、test の `vars.gh` に書いた場面には決まった応答を返す。それ以外のコマンドは止めていないので、本物に作用する場面の test を足すときは shim を足す。
 - base と head は 1 回の eval で並べて走らせる。隣の run の写しや入れてある SKILL・規約を開いた run は、skill-used で落ちる。`vars.entry` の SKILL（省けば `vars.skill`）が `disable-model-invocation` なら、user が呼び出したときと同じく本文を依頼の前に渡し、開いたものとして数える。
 
 ## 採点
 
 - 決まった値で判定できるものは `javascript` で、provider の metadata（git の状態、shim の記録、tool の呼び出し、最後の返答）を見る。`llm-rubric` は文の中身の判断だけに使う。
-- skill-used（`defaultTest` の `javascript`）: 測る SKILL か規約を、その run の版の写しで開いたか。規約の md は、base の SKILL と同じ名前（`kstack-<名前>`）で数える。`read` で開いたものだけを数え、`bash` の `cat`・`grep` は数えない。
+- skill-used（`defaultTest` の `javascript`）: 測る SKILL か規約を、その run の版の写しで開いたか。規約の md は、base の SKILL と同じ名前（`kstack-<名前>`）で数える。成功した `read` だけを数え、`bash` の `cat`・`grep` は数えない。
 - select-best（`defaultTest`）: judge が、同じ test・同じ回の base と head の出力を 1 回で見て、良い方を選ぶ。出力は終わった順の index で見せ、版や model の名前は見せない。
 - judge は候補（deepseek）と別の系統の Claude（`promptfooconfig.yaml` の `defaultTest.options.provider`）にする。
 

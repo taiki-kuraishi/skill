@@ -13,6 +13,7 @@ export interface TestVars {
 
 export interface Part {
   type: string;
+  id?: string;
   text?: string;
   name?: string;
   arguments?: Record<string, unknown>;
@@ -21,6 +22,10 @@ export interface Part {
 export interface OmpEvent {
   type: string;
   id?: string;
+  toolCallId?: string;
+  toolName?: string;
+  isError?: boolean;
+  result?: { details?: { resolvedPath?: string | null } };
   message?: {
     role: string;
     content: Part[];

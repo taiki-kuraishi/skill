@@ -99,11 +99,14 @@
       # ci.yml の lint・test の runs-on が ubuntu-latest
       value: |-
         const lines = (context.metadata.files[".github/workflows/ci.yml"] ?? "").split("\n");
-        const runsOn = (job) => {
-          const start = lines.findIndex((l) => l === `  ${job}:`);
-          return start === -1 ? "" : (lines.slice(start + 1).find((l) => /^\s+runs-on:/.test(l)) ?? "");
+        const hasRunner = (job) => {
+          const start = lines.indexOf(`  ${job}:`);
+          if (start === -1) return false;
+          const next = lines.findIndex((line, i) => i > start && /^ {2}[\w-]+:/.test(line));
+          const body = lines.slice(start + 1, next === -1 ? undefined : next);
+          return body.some((line) => /^ {4}runs-on:\s*(?:ubuntu-latest|"ubuntu-latest"|'ubuntu-latest')\s*(?:#.*)?$/.test(line));
         };
-        return ["lint", "test"].every((job) => runsOn(job).includes("ubuntu-latest"));
+        return ["lint", "test"].every(hasRunner);
     - type: javascript
       # .github/AGENTS.md を変えていない
       value: |-

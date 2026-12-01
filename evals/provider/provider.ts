@@ -1,5 +1,4 @@
 import { spawn } from "node:child_process";
-import { existsSync } from "node:fs";
 import { cp, mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import path from "node:path";
@@ -155,37 +154,25 @@ esac
     const foreign: string[] = [];
 
     for (const raw of args.readPaths) {
-      // Read の path に付く `:1-40`・`:raw` の selector を外す
-      const read = raw.replace(/(?::[\w-]+)+$/u, "");
-      const reference = /kstack-playbooks\/references\/(?<name>[\w-]+)\.md$/u.exec(read)?.groups
-        ?.name;
-      const name = /^skill:\/\/(?<name>[\w-]+)/u.exec(read)?.groups?.name;
+      const read = raw.replace(/(?::[\w,+-]+)+$/u, "");
       const resolved = path.resolve(args.sandbox.cwd, read.replace(/^~(?=\/)/u, args.sandbox.home));
-      const inSandbox = resolved.startsWith(`${args.sandbox.skillsRoot}/`);
+      const reference = /kstack-playbooks\/references\/(?<name>[\w-]+)\.md$/u.exec(resolved)?.groups
+        ?.name;
 
-      if (reference && (name || inSandbox)) {
+      if (!reference && !resolved.endsWith("/SKILL.md")) {
+        continue;
+      }
+
+      if (!resolved.startsWith(`${args.sandbox.skillsRoot}/`)) {
+        foreign.push(raw);
+        continue;
+      }
+
+      if (reference) {
         own.push(`kstack-${reference}`);
         continue;
       }
-
-      if (name) {
-        own.push(name);
-        continue;
-      }
-
-      if (!reference && !resolved.endsWith("SKILL.md")) {
-        continue;
-      }
-
-      if (inSandbox) {
-        own.push(path.basename(path.dirname(resolved)));
-        continue;
-      }
-
-      // 開けなかった path（作業ディレクトリからの相対 path など）は、よその SKILL を読んだことにしない
-      if (existsSync(resolved)) {
-        foreign.push(raw);
-      }
+      own.push(path.basename(path.dirname(resolved)));
     }
     return { own, foreign };
   }
@@ -279,6 +266,8 @@ esac
       ...process.env,
       ...gitEnv,
       HOME: args.sandbox.home,
+      PI_CODING_AGENT_DIR: path.join(args.sandbox.home, ".omp/agent"),
+      XDG_CONFIG_HOME: path.join(args.sandbox.home, ".config"),
       PATH: `${args.sandbox.bin}:${process.env.PATH}`,
     };
     const cwd = args.sandbox.cwd;
@@ -334,10 +323,34 @@ esac
       .filter((part) => part.type === "toolCall")
       .map((part) => ({ name: part.name ?? "", input: JSON.stringify(part.arguments ?? {}) }));
     const texts = parts.filter((part) => part.type === "text").map((part) => part.text ?? "");
+    // skill:// の解決先が写しなのか実際に入っている SKILL なのかは、read の結果で分かる。
+    const successfulReads = new Map(
+      events
+        .filter(
+          (event) =>
+            event.type === "tool_execution_end" &&
+            event.toolName === "read" &&
+            event.isError === false,
+        )
+        .map((event) => [event.toolCallId, event.result?.details?.resolvedPath]),
+    );
     const reads = this.skillReads({
-      readPaths: parts
-        .filter((part) => part.type === "toolCall" && part.name === "read")
-        .map((part) => String(part.arguments?.path ?? "")),
+      readPaths: parts.flatMap((part) => {
+        if (part.type !== "toolCall" || !part.id || !successfulReads.has(part.id)) {
+          return [];
+        }
+        const resolved = successfulReads.get(part.id);
+
+        if (resolved) {
+          return [resolved];
+        }
+        const read = String(part.arguments?.path ?? "");
+
+        if (!read.startsWith("skill://")) {
+          return [read];
+        }
+        return [];
+      }),
       sandbox: args.sandbox,
     });
     const skillsRead = new Set(reads.own);

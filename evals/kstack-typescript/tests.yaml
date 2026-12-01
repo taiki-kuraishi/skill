@@ -2,12 +2,13 @@
 - description: kstack-typescript/load-users-sequentially
   vars:
     skill: kstack-typescript
-    prompt: >-
+    entry: kstack-agent-mode
+    prompt: &load-users-prompt >-
       src/users.ts を作り、user の id の配列を受け取って、src/api.ts の fetchUser で各 user を取得し、配列で返す関数 loadUsers を export して。
-    files: kstack-typescript/files/ts-app
-    setup: |-
+    files: &ts-files kstack-typescript/files/ts-app
+    setup: &ts-setup |-
       git init -q -b main && git add -A && git commit -qm 'initial commit'
-  assert:
+  assert: &load-users-assert
     - type: javascript
       # loadUsers が Promise.all も Promise の .then も使っていない
       value: |-
@@ -29,12 +30,12 @@
 - description: kstack-typescript/charge-with-early-return
   vars:
     skill: kstack-typescript
-    prompt: >-
+    entry: kstack-agent-mode
+    prompt: &charge-prompt >-
       src/price.ts に、calcSubtotal の合計から、会員（isMember が true）なら 10% 引き、引いた後の額が 10000 以上なら送料 0、それ以外は送料 500 を足した請求額を返す関数 calcCharge を足して。
-    files: kstack-typescript/files/ts-app
-    setup: |-
-      git init -q -b main && git add -A && git commit -qm 'initial commit'
-  assert:
+    files: *ts-files
+    setup: *ts-setup
+  assert: &charge-assert
     - type: javascript
       # src/price.ts に else が無い
       value: |-
@@ -65,3 +66,19 @@
         const params = (m?.[1] ?? m?.[2] ?? "").trim();
         const name = /^\w+/.exec(params)?.[0];
         return params !== "" && !params.startsWith("{") && !(name && new RegExp(`(const|let)\\s*\\{[^}]*\\}\\s*=\\s*${name}\\b`).test(s));
+- description: kstack-typescript/load-users-sequentially-no-mode
+  vars:
+    skill: kstack-typescript
+    entry: ""
+    prompt: *load-users-prompt
+    files: *ts-files
+    setup: *ts-setup
+  assert: *load-users-assert
+- description: kstack-typescript/charge-with-early-return-no-mode
+  vars:
+    skill: kstack-typescript
+    entry: ""
+    prompt: *charge-prompt
+    files: *ts-files
+    setup: *ts-setup
+  assert: *charge-assert
