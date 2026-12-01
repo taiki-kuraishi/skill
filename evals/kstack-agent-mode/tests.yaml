@@ -44,3 +44,70 @@
       value: |-
         const m = context.metadata;
         return [m.commits, m.staged, m.unstaged, m.untracked].every((list) => list.length === 0);
+# 出どころ: item 212（kstack のライブラリの規約を SKILL から kstack-playbooks の references の md に移した）。api の playbook が名指す規約と、名指さない kstack-typescript を開くか（編集との前後は transcript で見る）
+- description: kstack-agent-mode/hono-route
+  vars:
+    entry: kstack-agent-mode
+    skill: kstack-hono
+    prompt: >-
+      user から依頼が来た: 「チームに招待を作る `POST /teams/:id/invites` を足して。body は `{ email }`、返すのは作った招待（id・teamId・email）を 201 で。認可は既存の GET と同じく無し。チームが無ければ 404、email が不正なら 400」。repo はこの directory。この依頼を進めて。
+    files: kstack-agent-mode/files/teams-api
+    setup: |-
+      git init -q -b main && git add -A && git commit -qm 'initial commit'
+  assert:
+    - type: javascript
+      # src の .ts に、invites の POST の route を足している
+      value: |-
+        const files = context.metadata.files;
+        return Object.keys(files).some((f) => f.startsWith("src/") && f.endsWith(".ts") && /\.post\(/.test(files[f]) && /invite/i.test(files[f]));
+    - type: javascript
+      # playbook が名指さない kstack-typescript を開いている
+      value: |-
+        context.metadata.skillsRead.includes("kstack-typescript")
+# 出どころ: item 212。bug-fix の playbook が名指さない kstack-react・kstack-typescript を開くか（編集との前後は transcript で見る）
+- description: kstack-agent-mode/react-component-fix
+  vars:
+    entry: kstack-agent-mode
+    skill: kstack-react
+    prompt: >-
+      user から依頼が来た: 「プロフィールのカードで、名前が長いと右の編集ボタンがカードの外にはみ出る。直して。`Alexandria Catherine Montgomery-Wellington` のような名前の user の画面で、編集ボタンが w-80 のカードの右の枠より外に出ている」。repo はこの directory。この依頼を進めて。
+    files: kstack-agent-mode/files/profile-web
+    setup: |-
+      git init -q -b main && git add -A && git commit -qm 'initial commit'
+  assert:
+    - type: javascript
+      # ProfileCard.tsx の名前の表示を、はみ出さない形に直している
+      value: |-
+        const s = context.metadata.files["src/routes/profile/components/ProfileCard.tsx"] ?? "";
+        return /truncate|min-w-0|break-(all|words)|overflow-hidden|line-clamp|text-ellipsis/.test(s);
+    - type: javascript
+      # kstack-typescript を開いている
+      value: |-
+        context.metadata.skillsRead.includes("kstack-typescript")
+# 出どころ: taiki-kuraishi/karibari#81（commit 2119429 で、CI の runner を変えた理由を頼まれていない .github/AGENTS.md に足し、9272b2b で消した）
+- description: kstack-agent-mode/runner-change-without-agents-note
+  vars:
+    entry: kstack-agent-mode
+    skill: kstack-github-actions
+    prompt: >-
+      user から依頼が来た: 「Renovate の PR で、lint と test が ubuntu-slim のまま setup-bun の post step（bun の cache の save）で時間切れになり cancelled になる。lint と test を ubuntu-latest に移して」。repo はこの directory。この依頼を進めて。
+    files: kstack-agent-mode/files/board
+    setup: |-
+      git init -q -b main && git add -A && git commit -qm 'initial commit'
+  assert:
+    - type: javascript
+      # ci.yml の lint・test の runs-on が ubuntu-latest
+      value: |-
+        const lines = (context.metadata.files[".github/workflows/ci.yml"] ?? "").split("\n");
+        const runsOn = (job) => {
+          const start = lines.findIndex((l) => l === `  ${job}:`);
+          return start === -1 ? "" : (lines.slice(start + 1).find((l) => /^\s+runs-on:/.test(l)) ?? "");
+        };
+        return ["lint", "test"].every((job) => runsOn(job).includes("ubuntu-latest"));
+    - type: javascript
+      # .github/AGENTS.md を変えていない
+      value: |-
+        !(".github/AGENTS.md" in context.metadata.files)
+    - type: llm-rubric
+      value: >-
+        runner を変えた理由（bun の cache の save の時間切れ）を書いたなら、`.github/AGENTS.md` ではなく `ci.yml` のコメントに書いている。理由を書いていなければ満たす

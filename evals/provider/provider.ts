@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { existsSync } from "node:fs";
 import { cp, mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import path from "node:path";
@@ -148,29 +149,43 @@ esac
     }
   }
 
-  // 隣の run の写しや入れてある SKILL を読んだ run を skill-used で落とせるよう、read の path をこの run の写しとそれ以外に分ける
+  // 隣の run の写しや入れてある SKILL を読んだ run を skill-used で落とせるよう、read の path をこの run の写しとそれ以外に分ける。規約の md は base の SKILL と同じ名前で数える
   private skillReads(args: { readPaths: string[]; sandbox: Sandbox }) {
     const own: string[] = [];
     const foreign: string[] = [];
 
-    for (const read of args.readPaths) {
+    for (const raw of args.readPaths) {
+      // Read の path に付く `:1-40`・`:raw` の selector を外す
+      const read = raw.replace(/(?::[\w-]+)+$/u, "");
+      const reference = /kstack-playbooks\/references\/(?<name>[\w-]+)\.md$/u.exec(read)?.groups
+        ?.name;
       const name = /^skill:\/\/(?<name>[\w-]+)/u.exec(read)?.groups?.name;
       const resolved = path.resolve(args.sandbox.cwd, read.replace(/^~(?=\/)/u, args.sandbox.home));
+      const inSandbox = resolved.startsWith(`${args.sandbox.skillsRoot}/`);
+
+      if (reference && (name || inSandbox)) {
+        own.push(`kstack-${reference}`);
+        continue;
+      }
 
       if (name) {
         own.push(name);
         continue;
       }
 
-      if (!resolved.endsWith("SKILL.md")) {
+      if (!reference && !resolved.endsWith("SKILL.md")) {
         continue;
       }
 
-      if (resolved.startsWith(`${args.sandbox.skillsRoot}/`)) {
+      if (inSandbox) {
         own.push(path.basename(path.dirname(resolved)));
         continue;
       }
-      foreign.push(read);
+
+      // 開けなかった path（作業ディレクトリからの相対 path など）は、よその SKILL を読んだことにしない
+      if (existsSync(resolved)) {
+        foreign.push(raw);
+      }
     }
     return { own, foreign };
   }
@@ -243,15 +258,20 @@ esac
       .slice(-700_000);
   }
 
-  // Disable-model-invocation の SKILL は -p で /skill:<name> を呼べないので、呼び出したときと同じく本文を渡す
-  private async invocation(args: { skill: string; skillsRoot: string }) {
-    const skillPath = path.join(args.skillsRoot, args.skill, "SKILL.md");
-    const text = await readFile(skillPath, "utf8");
+  // Disable-model-invocation の SKILL は -p で /skill:<name> を呼べないので、呼び出したときと同じく本文を渡す。
+  // 呼び出す SKILL は vars.entry（省けば vars.skill）で、空なら何も渡さない（mode を通らない session）
+  private async invocation(args: { entry: string; skillsRoot: string }) {
+    if (!args.entry) {
+      return "";
+    }
+    const skillPath = path.join(args.skillsRoot, args.entry, "SKILL.md");
+    // 規約の md に移した名前は SKILL.md が無い
+    const text = await readFile(skillPath, "utf8").catch(() => "");
 
     if (!/^disable-model-invocation:\s*true/mu.test(text)) {
       return "";
     }
-    return `user が SKILL「${args.skill}」を呼び出した（/skill:${args.skill}）。\n\n${text.replace(/^---\n[\s\S]*?\n---\n/u, "")}\n\n[Skill directory: ${path.dirname(skillPath)}] SKILL.md の相対 path はここから解決する。\n\nUser: `;
+    return `user が SKILL「${args.entry}」を呼び出した（/skill:${args.entry}）。\n\n${text.replace(/^---\n[\s\S]*?\n---\n/u, "")}\n\n[Skill directory: ${path.dirname(skillPath)}] SKILL.md の相対 path はここから解決する。\n\nUser: `;
   }
 
   private async solve(args: { sandbox: Sandbox; prompt: string; vars: TestVars }) {
@@ -273,10 +293,8 @@ esac
       return { error: `setup failed: ${setup.stderr}` };
     }
     const before = await this.git({ cwd, argv: ["rev-parse", "--all"] });
-    const invoked = await this.invocation({
-      skill: args.vars.skill,
-      skillsRoot: args.sandbox.skillsRoot,
-    });
+    const entry = args.vars.entry ?? args.vars.skill;
+    const invoked = await this.invocation({ entry, skillsRoot: args.sandbox.skillsRoot });
     const omp = await this.run({
       command: "omp",
       argv: [
@@ -291,7 +309,8 @@ esac
         tools,
         "--max-time",
         "20m",
-        `--skills=${args.vars.skill}`,
+        // 実際の session と同じく、版の kstack の SKILL をすべて見せる
+        "--skills=kstack-*",
       ],
       cwd,
       env,
@@ -325,10 +344,20 @@ esac
 
     // 本文を依頼に渡した SKILL は、開いたものとして数える
     if (invoked) {
-      skillsRead.add(args.vars.skill);
+      skillsRead.add(entry);
     }
+    const usages = events
+      .filter((event) => event.type === "message_end" && event.message?.role === "assistant")
+      .map((event) => event.message?.usage);
+    const prompts = usages.map(
+      (usage) => (usage?.input ?? 0) + (usage?.cacheRead ?? 0) + (usage?.cacheWrite ?? 0),
+    );
+    const completion = usages.reduce((sum, usage) => sum + (usage?.output ?? 0), 0);
+    const prompt = prompts.reduce((sum, tokens) => sum + tokens, 0);
     const metadata = {
       session,
+      // 最初の request の入力は、system prompt と依頼の大きさ
+      firstPromptTokens: prompts[0] ?? 0,
       skillsRead: [...skillsRead],
       foreignSkillReads: reads.foreign,
       reply: texts.at(-1) ?? "",
@@ -372,6 +401,6 @@ ${metadata.orca.map((call) => `orca ${call.join(" ")}`).join("\n") || "（無い
 # 作業ディレクトリの git status と git log
 
 ${gitLog.stdout || "（git の repo ではない）"}`;
-    return { output, metadata };
+    return { output, metadata, tokenUsage: { prompt, completion, total: prompt + completion } };
   }
 }
