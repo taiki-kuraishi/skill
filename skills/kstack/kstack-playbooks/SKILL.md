@@ -1,6 +1,6 @@
 ---
 name: kstack-playbooks
-description: kstack の playbook（playbooks/<名前>.md）の置き場と、kstack と repo の `.agents/playbooks/` の playbook の書き方。playbook を足す・直すとき（kstack-playbook-proposal の下書きを含む）に読む。依頼の振り分けと回し方は kstack-agent-mode・kstack-bot-mode にある
+description: kstack の playbook（playbooks/<名前>.md）と規約（references/<名前>.md）の置き場と、kstack と repo の `.agents/playbooks/` の playbook の書き方。playbook を足す・直すとき（kstack-playbook-proposal の下書きを含む）に読む。依頼の振り分けと回し方は kstack-agent-mode・kstack-bot-mode にある
 disable-model-invocation: true
 ---
 

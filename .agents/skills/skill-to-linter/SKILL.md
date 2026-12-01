@@ -1,6 +1,6 @@
 ---
 name: skill-to-linter
-description: "この SKILL 配布リポジトリで kstack-* SKILL を作成・追記した後、その規約を oxlint / oxfmt のルール・設定で表せるか検証し、表せるものを packages/oxlint-config・packages/oxfmt-config に実装する手順。skill-from-review の作成・追記の後に呼ぶほか、既存 SKILL を linter 化・lint ルール化したいと言われたとき、自作 oxlint ルール（JS plugin）を足すときに使用すること。"
+description: "この SKILL 配布リポジトリで kstack-* の SKILL か規約の md を作成・追記した後、その規約を oxlint / oxfmt のルール・設定で表せるか検証し、表せるものを packages/oxlint-config・packages/oxfmt-config に実装する手順。skill-from-review の作成・追記の後に呼ぶほか、既存 SKILL を linter 化・lint ルール化したいと言われたとき、自作 oxlint ルール（JS plugin）を足すときに使用すること。"
 metadata:
   internal: true
 ---

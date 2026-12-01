@@ -20,7 +20,7 @@ disable-model-invocation: true
 
 - 同じ種類の依頼が、その repo か kstack を使う他の repo でまた来る
 - 書けば、次の agent の進め方か、user に聞く判断・`未解決事項` に書く判断が変わる
-- kstack の SKILL・playbook、repo の playbook、AGENTS.md のどこにもまだ書かれていない
+- kstack の SKILL・規約・playbook、repo の playbook、AGENTS.md のどこにもまだ書かれていない
 - SHA、版、件数のような、すぐ古くなる事実だけでできていない
 
 ```text
