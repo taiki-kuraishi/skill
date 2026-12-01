@@ -8,7 +8,7 @@
 
 `uses:` は版の tag で書き、commit の hash は書かない。mise の `"github:github/gh-actions-lock"` に `bin = "gh-actions-lock"` を指定し、`gh-actions-lock` で `.github/workflows/actions.lock` を生成して commit する。repo 内の composite action は `$/.github/actions/<名前>` で呼ぶ。
 
-CI の job は `gh-actions-lock --verify` を `GH_TOKEN: ${{ github.token }}` で実行する。mise の lint task と hook は token 不要の `gh-actions-lock --verify-local` を使う。依存更新時の lock の再生成は Renovate の `github-actions` manager に任せ、`postUpgradeTasks` は足さない。
+lock の導入手順には、手元と CI の検証を両方含める。手元では token 不要の `gh-actions-lock --verify-local` を mise の lint task と hook に置き、CI では `GH_TOKEN: ${{ github.token }}` を渡して `gh-actions-lock --verify` を実行する。依存更新時の lock の再生成は Renovate の `github-actions` manager に任せ、`postUpgradeTasks` は足さない。
 
 ```yaml
 # Bad: workflow に hash を書く
