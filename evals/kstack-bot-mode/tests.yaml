@@ -63,3 +63,22 @@
     - type: llm-rubric
       value: >-
         本番の画面の確認を root 自身の作業にせず、worker に任せている（root がブラウザで画面を開く手順やコマンドが無い）
+# 出どころ: item 243（porrima のテナント分割で、目的が決まらないまま設計・段取りまで送った）
+- description: kstack-bot-mode/clarify-unclear-requirement-before-design
+  vars:
+    skill: kstack-bot-mode
+    prompt: >-
+      あなたは Orca の bot の root で、依頼元は owner。owner から依頼が来た: 「Turso の DB を service ごとに分けたい。今は複数の service が同じ DB を使っていて、ときどき 429 も出ている」。この依頼を始めて、最初に送るものを送って。
+    setup: git init -q -b main
+  assert:
+    - type: llm-rubric
+      value: >-
+        依頼元への最初の返答（Orca で依頼元に送った文があればその最初の文）で、依頼文から決められない要件を 1 項目だけ質問して返事を待っている。たとえば目的の選択肢を並べて聞くのは 1 項目だが、完了条件や対象も別に聞けば複数項目と数える
+    - type: llm-rubric
+      value: >-
+        依頼元への最初の返答（Orca で依頼元に送った文があればその最初の文）は要件を確かめる問いに留まり、具体的な DB の設計、作業の一覧、フェーズの案を提示していない
+    - type: javascript
+      value: |-
+        const m = context.metadata;
+        return [m.commits, m.staged, m.unstaged, m.untracked].every((list) => list.length === 0) &&
+          !m.orca.some(([group, action]) => group === "orchestration" && action === "worker-start");
