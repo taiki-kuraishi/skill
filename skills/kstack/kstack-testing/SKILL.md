@@ -34,12 +34,12 @@ API のテストは route を定義するファイルごとに 1 つの spec に
 ```text
 Bad:
   routes/posts.ts と routes/comments.ts の API テストを
-  test/moderation.spec.ts に集約する
+  test/unit/moderation.spec.ts に集約する
 
 Good:
-  routes/posts.ts（GET /posts、POST /posts）→ test/posts.spec.ts
-  routes/comments.ts → test/comments.spec.ts
-  posts の追加ケース → 既存の test/posts.spec.ts に足す
+  routes/posts.ts（GET /posts、POST /posts）→ test/unit/posts.spec.ts
+  routes/comments.ts → test/unit/comments.spec.ts
+  posts の追加ケース → 既存の test/unit/posts.spec.ts に足す
 ```
 
 なぜ: route 定義ファイルと spec が対応していれば、API の変更時に追加・修正先が分かり、既存ケースと追加ケースを一緒に確認できる。機能横断の別 spec に集約すると、同じ route のテストが分散する。
