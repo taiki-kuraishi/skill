@@ -3,4 +3,6 @@ config:
 globs:
   - "**/*.md"
   - ".agents/skills/**/*.md"
+ignores:
+  - "packages/omp-kstack-rules/rules/docs-from-code.md"
 gitignore: true
