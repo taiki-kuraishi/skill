@@ -11,6 +11,10 @@
         "vite-plus": "^1.1.0",
       },
     },
+    "packages/omp-kstack-rules": {
+      "name": "@taiki-kuraishi/omp-kstack-rules",
+      "version": "0.1.0",
+    },
     "packages/omp-skill-reread": {
       "name": "@taiki-kuraishi/omp-skill-reread",
       "version": "0.1.0",
@@ -239,6 +243,8 @@
     "@polka/url": ["@polka/url@1.0.0-next.29", "", {}, "sha512-wwQAWhWSuHaag8c4q/KN/vCoeOJYshAIvMQwD4GpSb3OiZklFfvAgmj0VCBBImRpuF/aFgIRzllXlVX93Jevww=="],
 
     "@shaderfrog/glsl-parser": ["@shaderfrog/glsl-parser@7.0.1", "", {}, "sha512-8mpfsoPeRhesY3pOrzNZBL8uG6N5GVX1EHLBYbd4gzKs+c7vaEIqpTNK5VrffU33qQN4cwpP2v3u4aPPBU32sw=="],
+
+    "@taiki-kuraishi/omp-kstack-rules": ["@taiki-kuraishi/omp-kstack-rules@workspace:packages/omp-kstack-rules"],
 
     "@taiki-kuraishi/omp-skill-reread": ["@taiki-kuraishi/omp-skill-reread@workspace:packages/omp-skill-reread"],
 

@@ -1,0 +1,16 @@
+{
+  "name": "@taiki-kuraishi/omp-kstack-rules",
+  "version": "0.1.0",
+  "description": "kstack の編集前確認を omp に追加する TTSR rule 集。",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/taiki-kuraishi/skill.git",
+    "directory": "packages/omp-kstack-rules"
+  },
+  "license": "Apache-2.0",
+  "files": [
+    "rules",
+    "NOTICE"
+  ],
+  "omp": {}
+}
