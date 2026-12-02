@@ -1,6 +1,6 @@
 ---
 name: kstack-lefthook
-description: lefthook（lefthook.yml、.config/lefthook/*.yml）で git hook を書くときの規約。root の lefthook.yml に共通設定・extends・どの toolchain にも属さない job だけを置き、toolchain ごとのファイルに分けること、jobs と name の付け方、stage_fixed と同じファイルを書き換える手順の順序、glob_matcher と YAML anchor、mise タスクを呼ばず生コマンドを書くこと、lefthook の版の固定と install を扱う。lefthook の hook や job を追加・修正・分割・レビューするとき、pre-commit に format や lint を足すとき、CI と hook の検査をそろえるときにも発火させる。
+description: lefthook（lefthook.yml、.config/lefthook/*.yml）で git hook を書くときの規約。root の lefthook.yml に共通設定・extends・どの toolchain にも属さない job だけを置き、toolchain ごとのファイルに分けること、jobs と name の付け方、stage_fixed と同じファイルを書き換える手順の順序、glob_matcher と YAML anchor、mise タスクを呼ばず 1 行の生コマンドを書き run に if などの分岐を書かず glob で絞ること、lefthook の版の固定と install を扱う。lefthook の hook や job を追加・修正・分割・レビューするとき、pre-commit に format や lint を足すとき、CI と hook の検査をそろえるときにも発火させる。
 ---
 
 # kstack-lefthook
@@ -118,21 +118,26 @@ root の `lefthook.yml` に `glob_matcher: doublestar`（lefthook 2.0.4 以降�
 
 ## job は mise タスクを呼ばず、対応するタスクと同じ生コマンドを書く
 
-lefthook の job と CI は `mise run <task>` を呼ばず、対応する mise タスクと同じ生コマンドを書く。検査を足す・変えるときは、mise タスク・CI・lefthook を同時に直す。
+lefthook の job と CI は `mise run <task>` を呼ばず、対応する mise タスクと同じ生コマンドを書く。検査を足す・変えるときは、mise タスク・CI・lefthook を同時に直す。`run` には 1 行のコマンドだけを書き、`if` などの分岐を書かない。走らせるかどうかは `glob` で決め、それで足りない分岐は `kstack-mise-tasks` と同じく repo の言語の script にして 1 行で呼ぶ。
 
 `actions.lock` の検査は `kstack-github-actions` の「actions は版の tag で書き、actions.lock で固定する」に従い、CI と手元で検証モードを分ける。
 
 ```yaml
-# Bad
+# Bad: mise タスクを呼ぶ / run の中で走らせるかを分岐する
 - name: lint-ts
   run: mise run lint:ts
+- name: test
+  run: if git diff --cached --name-only | grep -q '\.ts$'; then bun vp test; fi
 
-# Good: .config/mise/tasks/lint.toml の ["lint:ts"] と同じコマンド
+# Good: .config/mise/tasks/lint.toml の ["lint:ts"] と同じコマンド。対象は glob で絞る
 - name: lint-ts
   run: bun oxlint
+- name: test
+  glob: "**/*.ts"
+  run: bun vp test
 ```
 
-なぜ: `mise run` を経由すると、mise が既定で `mise.toml` のツールのうち入っていないものを install しようとし、hook が遅くなる。`depends` を持つタスクを hook から呼ぶと、依存タスクが二重に走ることもある。複数のコマンドを束ねたタスクを 1 つの job で呼ぶと、hook の出力には束ね全体の時間しか出ず、どのコマンドが遅いかが分からない。
+なぜ: `mise run` を経由すると、mise が既定で `mise.toml` のツールのうち入っていないものを install しようとし、hook が遅くなる。`depends` を持つタスクを hook から呼ぶと、依存タスクが二重に走ることもある。複数のコマンドを束ねたタスクを 1 つの job で呼ぶと、hook の出力には束ね全体の時間しか出ず、どのコマンドが遅いかが分からない。`run` の中の分岐は lefthook から見えず、いつ何が走るかを宣言から読めない。
 
 ## lefthook の版は mise で固定し、install は mise の install タスクから呼ぶ
 
