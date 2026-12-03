@@ -1,6 +1,6 @@
 ---
 name: kstack-mise-actions
-description: GitHub Actions で jdx/mise-action を使う workflow や composite action を書く・修正する・レビューするときに使う。job での呼び出し位置、最小限の install_args、mise の版固定と --locked を扱う。
+description: GitHub Actions で jdx/mise-action を使う workflow や composite action を書く・修正する・レビューするときに使う。job での呼び出し位置、最小限の install_args、mise の最新版と --locked を扱う。
 ---
 
 # kstack-mise-actions
@@ -75,13 +75,14 @@ steps:
 
 なぜ: `install_args` を省略すると mise-action は設定ファイルの全ツールを入れるので、job が使わないツールのダウンロードと install に時間を取られ、そのツールの install が失敗しただけで job も落ちる。足りないほうは `command not found` で落ちるだけで原因を読み取りにくいので、step を変えたら `install_args` も合わせる。
 
-## mise-action は mise の版を `version:` で固定し、`--locked` で install する
+## mise-action は最新版の mise を使い、`--locked` で install する
+
+`version:` は省略し、`install_args` に `--locked` を付ける。
 
 ```yaml
-- uses: jdx/mise-action@<sha>
+- uses: jdx/mise-action@v5
   with:
-    version: 2026.11.15
     install_args: --locked bun
 ```
 
-なぜ: mise の版と `mise.lock` を CI でも固定すると、手元と CI で入るツールが揃う。
+なぜ: CI でも `mise.lock` に従ってツールを入れると、手元と CI でツールの版が揃う。
