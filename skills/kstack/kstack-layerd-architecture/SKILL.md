@@ -1,6 +1,6 @@
 ---
 name: kstack-layerd-architecture
-description: レイヤードアーキテクチャ（client / repository / use case / service / utils・libs）で TypeScript の class やファイルを書く・修正する・レビューするときの規約。各層の責務と置き場所の判断、層のファイルを class で書きモジュール直下に独立した関数を置かないこと（class 専用の処理は private method、共有処理は utils・libs へ移す）、外部 API・SDK を呼ぶ client の設計（API key・timeout の隠蔽、エラーの値化、レスポンスの parse、endpoint と method の 1 対 1）、DB の repository の設計（1 table 1 repository、join 時の命名、transaction を持たない、1 query 1 method）、use case の execute への集約と Result.gen による合成、use case が別の use case を受け取らないこと、use case の処理の流れを step 番号付きの doc comment と本文の Step N コメントで書くこと、Cloudflare Workflow の step と use case の対応、service・utils・libs を作ってよい条件を扱う。client・repository・usecase・steps・service・utils・libs の新規作成やメソッド追加、ヘルパー関数の置き場所に迷う場面、レビュー指摘への対応では必ず使用すること。
+description: レイヤードアーキテクチャ（client / repository / use case / service / utils・libs）で TypeScript の class やファイルを書く・修正する・レビューするときの規約。各層の責務と置き場所の判断、層のファイルを class で書きモジュール直下に独立した関数を置かないこと（class 専用の処理は private method、共有処理は utils・libs へ移す）、外部 API・SDK を呼ぶ client の設計（API key・timeout の隠蔽、エラーの値化、レスポンスの parse、endpoint と method の 1 対 1）、DB の repository の設計（1 table 1 repository、join 時の命名、transaction を持たない、1 query 1 method）、use case の execute への集約と Result.gen による合成、use case が別の use case を受け取らないこと、use case の処理の流れを step 番号付きの doc comment と本文の Step N コメントで書くこと、Cloudflare Workflow の run で処理を step.do 内に収めることと step・use case の対応、service・utils・libs を作ってよい条件を扱う。client・repository・usecase・steps・service・utils・libs の新規作成やメソッド追加、Cloudflare Workflow の run の作成・修正・レビュー、ヘルパー関数の置き場所に迷う場面、レビュー指摘への対応では必ず使用すること。
 ---
 
 # kstack-layerd-architecture
@@ -110,6 +110,21 @@ class LaunchMirrorUseCase {
 ```
 
 なぜ: use case は「1 つの操作」の入口で、読めば業務の手順が分かる状態に保ちたい。I/O を client / repository に寄せれば use case は依存を差し替えるだけでテストでき、Workflow の step とも 1 対 1 で retry の単位が揃う。use case が別の use case を呼ぶと、1 つの操作の手順が 2 つの class に分かれ、step の doc を 1 か所で読めなくなる。
+
+Cloudflare Workflow の `run` では、I/O や値の変換を含む処理をすべて `step.do` のコールバック内に置く。外には処理を書かず、step の呼び出し順と、入力や前の step の戻り値を次の step に渡す流れだけを書く。
+
+```ts
+// Bad: 前の step の戻り値を run で変換する
+const url = await step.do("load URL", async () => (await loadUrl.execute(event.payload)).unwrap());
+const input = normalizeUrl(url);
+await step.do("save URL", async () => { (await saveUrl.execute(input)).unwrap(); });
+
+// Good: 前の step の戻り値をそのまま渡し、変換も step 内で行う
+const url = await step.do("load URL", async () => (await loadUrl.execute(event.payload)).unwrap());
+await step.do("save URL", async () => { (await saveUrl.execute(normalizeUrl(url))).unwrap(); });
+```
+
+なぜ: `step.do` の外の処理には Workflow の結果の永続化や step 単位のリトライ・再開が効かない。処理を step に収めれば、再開時に完了済みの step を再実行せず、その結果を使える。
 
 ## use case の処理は step 番号付きの doc と step コメントで書く
 
