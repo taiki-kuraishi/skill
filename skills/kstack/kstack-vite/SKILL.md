@@ -1,6 +1,6 @@
 ---
 name: kstack-vite
-description: Vite でビルドするフロントエンドのコードを書く・修正する・レビューするときの規約。環境変数（import.meta.env、VITE_ prefix、.env ファイル、ImportMetaEnv の型宣言）の読み方と、パスエイリアス（@/ などの import、resolve.alias、resolve.tsconfigPaths、tsconfig.json の paths）の設定を扱う。API の URL などビルド時の値をクライアントに渡すコード、env や config を包む定数モジュールの作成、vite-env.d.ts・vite.config.ts の編集、レビュー指摘への対応でも発火させる。
+description: Vite でビルドするフロントエンドのコードを書く・修正する・レビューするときの規約。環境変数（import.meta.env、VITE_ prefix、.env ファイル、ImportMetaEnv の型宣言）の読み方と新設の要否、パスエイリアス（@/ などの import、resolve.alias、resolve.tsconfigPaths、tsconfig.json の paths）の設定を扱う。API の URL などビルド時の値をクライアントに渡すコード、env や config を包む定数モジュールの作成、VITE_ 環境変数の追加（公開 DSN・公開キーなどの固定値、source map などビルド設定や機能の ON/OFF の切り替え）、vite-env.d.ts・vite.config.ts の編集、レビュー指摘への対応でも発火させる。
 ---
 
 # kstack-vite
@@ -31,6 +31,23 @@ interface ImportMetaEnv {
 ```
 
 なぜ: 再 export の層は、値がビルド時の env から来るという事実を隠し、読む人に定義を 2 段たどらせる。Vite は `import.meta.env.X` をビルド時に静的に置き換えるので、都度書いても実行時のコストは無い。型は `ImportMetaEnv` に宣言すれば、どこで書いても補完と型検査が効く。
+
+## 環境ごとに変わらない値や切り替えのために VITE_* を増やさない
+
+`VITE_*` は環境ごとに値が変わるもの（API の URL など）にだけ使う。環境で変わらない公開値（公開 DSN・公開キー）はコードか設定にそのまま書き、source map の出力などビルド時の処理は build plugin と `vite.config.ts` に任せる。機能の ON/OFF のためだけに env を足し、その有無で `if` 分岐しない。
+
+```ts
+// Bad: 環境で変わらない公開値を env にし、有無で分岐する
+if (import.meta.env.VITE_SDK_DSN) {
+  Sdk.init({ dsn: import.meta.env.VITE_SDK_DSN });
+}
+
+// Good: 公開値は直接書き、source map は vite.config.ts と build plugin に任せる
+Sdk.init({ dsn: "https://public-key@example.com/1" });
+export default defineConfig({ build: { sourcemap: "hidden" }, plugins: [sdkSourcemapPlugin()] });
+```
+
+なぜ: env が 1 つ増えるたびに、各環境と CI での設定漏れと、未設定時の分岐を読む手間が増える。クライアントに埋め込まれる `VITE_*` は秘密にできないので、環境で変わらない公開値を env に逃がしても得るものは無い。
 
 ## パスエイリアスは tsconfig.json の paths だけに書く
 
