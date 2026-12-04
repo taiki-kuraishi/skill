@@ -1,6 +1,7 @@
 ---
 name: kstack-kb-gcp-service-usage
 description: GCP Service Usage（Google Cloud API の有効化・管理）を作成・修正・レビューするときの運用規約。gcloud services enable の作業や初回 apply の準備に加え、Terraform の google_project_service で GCP API を有効化・管理しようとする場面でも必ず使用すること。AWS・Azure のサービス管理は対象外。
+disable-model-invocation: true
 ---
 
 # kstack-kb-gcp-service-usage

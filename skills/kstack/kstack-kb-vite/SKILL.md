@@ -1,6 +1,7 @@
 ---
 name: kstack-kb-vite
 description: Vite でビルドするフロントエンドのコードを書く・修正する・レビューするときの規約。環境変数（import.meta.env、VITE_ prefix、.env ファイル、ImportMetaEnv の型宣言）の読み方と新設の要否、パスエイリアス（@/ などの import、resolve.alias、resolve.tsconfigPaths、tsconfig.json の paths）の設定を扱う。API の URL などビルド時の値をクライアントに渡すコード、env や config を包む定数モジュールの作成、VITE_ 環境変数の追加（公開 DSN・公開キーなどの固定値、source map などビルド設定や機能の ON/OFF の切り替え）、vite-env.d.ts・vite.config.ts の編集、レビュー指摘への対応でも発火させる。
+disable-model-invocation: true
 ---
 
 # kstack-kb-vite

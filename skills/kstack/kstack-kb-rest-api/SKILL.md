@@ -1,6 +1,7 @@
 ---
 name: kstack-kb-rest-api
 description: HTTP / REST API の route を設計する・書く・修正する・レビューするときの規約。1 つの route に返させるリソース（テーブル）の範囲、画面用の集計（件数・最新・先頭）を API と client のどちらで組み立てるか、親 id を複数受ける一括取得 route、path パラメータと query パラメータの使い分け（複数 id の渡し方）、request schema（validator）の transform で path・query・body を use case の型に変換する境界の書き方を扱う。Hono・Express などフレームワークを問わず、URL・エンドポイントの追加、handler・validator の作成、一覧画面のための API 作成、レビュー指摘への対応でも発火させる。
+disable-model-invocation: true
 ---
 
 # kstack-kb-rest-api
