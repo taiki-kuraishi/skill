@@ -5,7 +5,7 @@ description: TypeScript・Hono・Nix・Terraform・CI の設定など、コー�
 
 # kstack-declarative
 
-構成（app の middleware と route、package の中身、resource、CI の手順）を書くときの、言語をまたぐ規約。各言語・ツールの細則は個別の SKILL（`kstack-github-actions`、`kstack-vite` など）に従い、個別の SKILL が手続きを指定するもの（`kstack-gcp-service-usage` の API の有効化など）はそちらを優先する。
+構成（app の middleware と route、package の中身、resource、CI の手順）を書くときの、言語をまたぐ規約。各言語・ツールの細則は個別の SKILL（`kstack-kb-github-actions`、`kstack-kb-vite` など）に従い、個別の SKILL が手続きを指定するもの（`kstack-kb-gcp-service-usage` の API の有効化など）はそちらを優先する。
 
 ## 構成は 1 か所に宣言的に並べる
 

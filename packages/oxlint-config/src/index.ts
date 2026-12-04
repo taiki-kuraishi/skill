@@ -80,13 +80,13 @@ export const react = {
             name: "@tanstack/react-query",
             importNames: ["useSuspenseInfiniteQuery", "useSuspenseQueries", "useSuspenseQuery"],
             message:
-              "Use useQuery instead of useSuspenseQuery, and determine the loading state from data === undefined in the view hook (kstack-react).",
+              "Use useQuery instead of useSuspenseQuery, and determine the loading state from data === undefined in the view hook (kstack-kb-react).",
           },
           {
             name: "react",
             importNames: ["useEffect", "useLayoutEffect"],
             message:
-              "Replace Effects with purpose-specific mechanisms for data fetching, events, subscriptions, and DOM operations (kstack-react).",
+              "Replace Effects with purpose-specific mechanisms for data fetching, events, subscriptions, and DOM operations (kstack-kb-react).",
           },
         ],
       },
@@ -745,11 +745,11 @@ export const testing = {
         // 種別ごとの値は文字列しか受け付けず、配列で渡した message は黙って無視される（oxlint 1.88）。
         // そのため SKILL 名は verbose mode のコメントとして pattern に埋め、指摘の文面に出す
         mustMatch: {
-          it: String.raw`(?x)[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}] # テスト名は日本語で書く（kstack-testing）。`,
-          test: String.raw`(?x)[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}] # テスト名は日本語で書く（kstack-testing）。`,
+          it: String.raw`(?x)[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}] # テスト名は日本語で書く（kstack-kb-testing）。`,
+          test: String.raw`(?x)[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}] # テスト名は日本語で書く（kstack-kb-testing）。`,
         },
         mustNotMatch: {
-          describe: String.raw`(?x)[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}] # describe は英語で書く（kstack-testing）。`,
+          describe: String.raw`(?x)[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}] # describe は英語で書く（kstack-kb-testing）。`,
         },
       },
     ],

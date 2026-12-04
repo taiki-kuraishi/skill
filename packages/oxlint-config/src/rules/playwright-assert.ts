@@ -51,8 +51,8 @@ export const playwrightAssert = defineRule({
     },
     messages: {
       unsupported:
-        "Use only toHaveURL assertions in E2E tests and toHaveScreenshot assertions in VRT tests. Tests that do not call toHaveScreenshot directly cannot be classified as E2E or VRT from syntax (kstack-playwright).",
-      vrt: "Use only toHaveScreenshot assertions in VRT tests. Use locator.waitFor() to wait for the state to capture (kstack-playwright).",
+        "Use only toHaveURL assertions in E2E tests and toHaveScreenshot assertions in VRT tests. Tests that do not call toHaveScreenshot directly cannot be classified as E2E or VRT from syntax (kstack-kb-playwright).",
+      vrt: "Use only toHaveScreenshot assertions in VRT tests. Use locator.waitFor() to wait for the state to capture (kstack-kb-playwright).",
     },
   },
   createOnce(context) {

@@ -7,7 +7,7 @@ metadata:
 
 # skill-to-linter
 
-kstack-* SKILL の規約を、配布する lint 設定に写す手順。設定は SKILL ごとに `kstack-` を除いた名前（`kstack-typescript` → `typescript`）で export し、利用側は `extends` に渡す。
+kstack-* SKILL の規約を、配布する lint 設定に写す手順。設定は SKILL ごとに `kstack-kb-` を除いた名前（`kstack-kb-typescript` → `typescript`）で export し、利用側は `extends` に渡す。
 
 ## 手順
 

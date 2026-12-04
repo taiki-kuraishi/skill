@@ -38,8 +38,12 @@ describe("skillReread", () => {
       readCall("skill://crit/references/cli.md:10-20"),
       readCall("skill://kstack-git:raw"),
       readCall("packages/omp-skill-reread/README.md"),
-      { type: "message", message: { role: "user", content: "skill://kstack-react" } },
-      { type: "custom_message", customType: "skillful-notice", details: { name: "kstack-vite" } },
+      { type: "message", message: { role: "user", content: "skill://kstack-kb-react" } },
+      {
+        type: "custom_message",
+        customType: "skillful-notice",
+        details: { name: "kstack-kb-vite" },
+      },
       { type: "compaction" },
     ]);
 

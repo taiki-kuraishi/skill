@@ -40,7 +40,7 @@ export const noQueryInComponent = defineRule({
       const frame = frames.pop();
 
       // Component が data の中身を読む・読み込み中を判定したときだけ指摘する。
-      // `data === null` の確認だけ（セッションの有無を見る gate）は kstack-tanstack-router の例なので残す
+      // `data === null` の確認だけ（セッションの有無を見る gate）は kstack-kb-tanstack-router の例なので残す
       if (!frame?.loading || !jsxFunctions.contains(node)) {
         return;
       }

@@ -20,7 +20,7 @@ omp install @taiki-kuraishi/omp-skill-reread
 
 ## lint 設定の利用
 
-SKILL の規約のうち lint で表せるものは、GitHub Packages の `@taiki-kuraishi/oxlint-config` として配布する。SKILL ごとに `kstack-` を除いた名前の設定（`kstack-typescript` → `typescript`）を export する。対応する規約と表せない規約は [packages/oxlint-config/README.md](packages/oxlint-config/README.md) の対応表にある。
+SKILL の規約のうち lint で表せるものは、GitHub Packages の `@taiki-kuraishi/oxlint-config` として配布する。SKILL ごとに `kstack-kb-` を除いた名前の設定（`kstack-kb-typescript` → `typescript`）を export する。対応する規約と表せない規約は [packages/oxlint-config/README.md](packages/oxlint-config/README.md) の対応表にある。
 
 利用側の repo root の `.npmrc` に registry と token を書き、install する。
 
