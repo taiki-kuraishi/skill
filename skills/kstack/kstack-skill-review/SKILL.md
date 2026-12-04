@@ -1,13 +1,13 @@
 ---
 name: kstack-skill-review
-description: taiki-kuraishi/skill リポジトリの SKILL（kstack-agent-mode、kstack-agents-md、kstack-autonomy、kstack-better-auth、kstack-better-result、kstack-bot-mode、kstack-browse-check、kstack-cloudflare-vite-plugin、kstack-code-comment、kstack-dependency-versions、kstack-drift-review、kstack-drizzle-orm、kstack-gcloud、kstack-gcp-service-usage、kstack-gdscript、kstack-git、kstack-github-actions、kstack-handoff、kstack-hono、kstack-layerd-architecture、kstack-lefthook、kstack-mise-actions、kstack-mise-tasks、kstack-monorepo、kstack-nuqs、kstack-playbook-proposal、kstack-playbooks、kstack-playwright、kstack-react、kstack-readme、kstack-rest-api、kstack-review-exemption、kstack-review-request、kstack-tanstack-db、kstack-tanstack-query、kstack-tanstack-router、kstack-terraform、kstack-testing、kstack-typescript、kstack-user-question、kstack-verification-guided-development、kstack-vite、kstack-vite-plus、kstack-worktree-diff）から対象ファイルに当たるものを選んで読み、その規約からズレているコードを指摘するレビュー手順。コードレビュー、diff・PR のレビュー、「SKILL・規約に沿っているか見て」という依頼、実装後の自己レビューで使用すること。
+description: taiki-kuraishi/skill リポジトリの SKILL（kstack-agent-mode、kstack-agents-md、kstack-autonomy、kstack-better-auth、kstack-better-result、kstack-bot-mode、kstack-browse-check、kstack-cloudflare-vite-plugin、kstack-code-comment、kstack-declarative、kstack-dependency-versions、kstack-drift-review、kstack-drizzle-orm、kstack-gcloud、kstack-gcp-service-usage、kstack-gdscript、kstack-git、kstack-github-actions、kstack-handoff、kstack-hono、kstack-layerd-architecture、kstack-lefthook、kstack-mise-actions、kstack-mise-tasks、kstack-monorepo、kstack-nuqs、kstack-playbook-proposal、kstack-playbooks、kstack-playwright、kstack-react、kstack-readme、kstack-rest-api、kstack-review-exemption、kstack-review-request、kstack-tanstack-db、kstack-tanstack-query、kstack-tanstack-router、kstack-terraform、kstack-testing、kstack-typescript、kstack-user-question、kstack-verification-guided-development、kstack-vite、kstack-vite-plus、kstack-worktree-diff）から対象ファイルに当たるものを選んで読み、その規約からズレているコードを指摘するレビュー手順。コードレビュー、diff・PR のレビュー、「SKILL・規約に沿っているか見て」という依頼、実装後の自己レビューで使用すること。
 ---
 
 # kstack-skill-review
 
 コードを、taiki-kuraishi/skill リポジトリで定義された下記の SKILL の規約と突き合わせてレビューする。指摘の根拠はすべてこれらの規約に置く。根拠が SKILL にあれば、指摘された側は規約を読んで納得でき、合意済みのルールとレビュアーの好みが混ざらない。
 
-- 常時確認する横断規約（どのコード・設定の変更でも開く）: `kstack-code-comment`
+- 常時確認する横断規約（どのコード・設定の変更でも開く）: `kstack-code-comment`、`kstack-declarative`
 - 対象に応じて選ぶ規約（対象ファイルが当たる分類だけ開く）
   - 言語（拡張子 `.ts`・`.tsx`・`.gd`）: `kstack-typescript`、`kstack-gdscript`
   - FW・ライブラリ（import や設定ファイルに現れる）: `kstack-better-auth`、`kstack-better-result`、`kstack-cloudflare-vite-plugin`、`kstack-drizzle-orm`、`kstack-hono`、`kstack-nuqs`、`kstack-react`、`kstack-rest-api`、`kstack-tanstack-db`、`kstack-tanstack-query`、`kstack-tanstack-router`、`kstack-vite`、`kstack-vite-plus`
