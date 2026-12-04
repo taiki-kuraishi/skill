@@ -97,7 +97,7 @@ run = "bun oxlint"
 
 ## run は 1 要素に 1 コマンドで書き、引数は usage で受け取る
 
-`run` はコマンドを 1 つずつリストに書き、1 要素に 1 コマンドだけを書く。複数行の要素と shebang（`#!/usr/bin/env bash`）は書かない。要素はそれぞれ別の `sh -o errexit -c` で順に動き、変数は要素をまたがない。1 行の pipe（`a | b`）は 1 要素に書いてよく、pipefail が効かず左のコマンドの失敗で止まらないことは受け入れる。繰り返し・分岐・検査が要る手順は、repo の言語の script（bun の repo なら `.ts`）にして `scripts/` に置き、1 要素で呼ぶ。引数を途中で使う・検査するタスクは、`usage` で `arg` / `flag` を宣言し、本体で `$usage_<name>` として読む（script は env の `usage_<name>` を読む）。
+`run` はコマンドを 1 つずつリストに書き、1 要素に 1 コマンドだけを書く。複数行の要素と shebang（`#!/usr/bin/env bash`）は書かない。要素はそれぞれ別の `sh -o errexit -c` で順に動き、変数は要素をまたがない。1 行の pipe（`a | b`）は 1 要素に書いてよく、pipefail が効かず左のコマンドの失敗で止まらないことは受け入れる。変数はタスクの `env` に置き、分岐や後片付けは `usage`・ツールの option・子タスク（`depends` / `depends_post`）で表し、mise タスクのために `scripts/` に別ファイルを作らない。引数を途中で使う・検査するタスクは、`usage` で `arg` / `flag` を宣言し、本体で `$usage_<name>` として読む。
 
 ```toml
 # Bad: 要素をまたいで変数を使い、位置引数に頼る
