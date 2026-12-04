@@ -1,6 +1,7 @@
 ---
 name: kstack-kb-gdscript
 description: "Godot 4 の GDScript（.gd）と GdUnit4 のテストを書く・修正する・レビューするときの規約。class・signal・const・公開 var・すべての関数に日本語の `##` doc comment を書くこと、変数・引数・戻り値・ループ変数の型アノテーションを明示し `:=` の推論を使わないこと、project.godot の GDScript warning（untyped_declaration・inferred_declaration・unsafe_*）を error にして型チェックを強制すること、複数の段を持つ関数を step 番号付きの doc と `# stepN` コメントで書くこと、GdUnit4 のテスト関数の上にテスト内容を日本語で書くことを扱う。Godot のノード script・autoload・Resource の作成、project.godot の編集、テスト追加、レビュー指摘への対応でも発火させる。"
+disable-model-invocation: true
 ---
 
 # kstack-kb-gdscript

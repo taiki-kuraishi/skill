@@ -1,6 +1,7 @@
 ---
 name: kstack-kb-nuqs
 description: nuqs で URL のクエリ文字列を state として扱う React コードを書く・修正する・レビューするときの規約。URL に載せる state（選択中の項目、フィルタ、タブ、期間）と載せない state（zustand、useState）の振り分け、useQueryStates に渡す parser（parseAsString、parseAsStringLiteral、withDefault など）の定義の置き場所、useQueryStates を包む独自 hook の可否を扱う。検索・絞り込み・タブ・ページ送りを URL に持たせる実装、共有できるリンクの設計、フィルタ state の置き場所に迷う場面、レビュー指摘への対応でも発火させる。
+disable-model-invocation: true
 ---
 
 # kstack-kb-nuqs

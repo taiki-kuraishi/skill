@@ -1,6 +1,7 @@
 ---
 name: kstack-kb-tanstack-db
 description: TanStack DB（@tanstack/react-db、@tanstack/db）の live query と永続化した collection を書く・修正する・レビューするときの規約。useLiveQuery の呼び方（config 形式で書き、deps 配列を使わない）、渡す query の組み立て（入力が揃わないときの無効化、where に渡す式、and・eq・inArray の合成、任意のフィルタの足し方）、無効化された query の isLoading の扱い、永続化（OPFS の SQLite など）した collection の開き直し（ID を変えない、queryKey の世代、cleanup の dependents、複数タブで hidden の間は閉じる）を扱う。collection からの読み取り、ユーザーや選択中の項目などの入力に依存する query、ローディング表示や空表示の判定、InvalidWhereExpressionError、SourceCollectionIdReuseError（error 245）、cleanup の error 152、複数タブで DB を開いたまま止まる症状、レビュー指摘への対応でも発火させる。
+disable-model-invocation: true
 ---
 
 # kstack-kb-tanstack-db

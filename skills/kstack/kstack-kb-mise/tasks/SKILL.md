@@ -1,6 +1,7 @@
 ---
 name: kstack-kb-mise-tasks
 description: "mise のタスク定義（mise.toml の [tasks]、.config/mise/tasks/*.toml の TOML タスク、monorepo の config_roots と //<path>:<task>）を分割して書く規約。root の mise.toml に設定だけを置いてタスクを .config/mise/tasks/ に入口ごとのファイルで書くこと、1 つの package・app に閉じるタスクをそのディレクトリの mise.toml に置くこと、タスクを作る基準、run の要素と引数（usage）、並列化（depends・{ tasks = [...] }）、Tera の raw、secrets、description に使い方を書くこと、format と lint の分担を扱う。mise タスクを追加・修正・分割・整理・レビューするとき、Makefile や package.json の scripts から mise タスクへ移すときにも発火させる。"
+disable-model-invocation: true
 ---
 
 # kstack-kb-mise-tasks

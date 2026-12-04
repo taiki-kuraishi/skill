@@ -1,6 +1,7 @@
 ---
 name: kstack-kb-lefthook
 description: lefthook（lefthook.yml、.config/lefthook/*.yml）で git hook を書くときの規約。root の lefthook.yml に共通設定・extends・どの toolchain にも属さない job だけを置き、toolchain ごとのファイルに分けること、jobs と name の付け方、stage_fixed と同じファイルを書き換える手順の順序、glob_matcher と YAML anchor、mise タスクを呼ばず 1 行の生コマンドを書き run に if などの分岐を書かず glob で絞ること、lefthook の版の固定と install を扱う。lefthook の hook や job を追加・修正・分割・レビューするとき、pre-commit に format や lint を足すとき、CI と hook の検査をそろえるときにも発火させる。
+disable-model-invocation: true
 ---
 
 # kstack-kb-lefthook

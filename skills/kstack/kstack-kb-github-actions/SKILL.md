@@ -1,6 +1,7 @@
 ---
 name: kstack-kb-github-actions
 description: GitHub Actions の workflow（.github/workflows/*.yml）や composite action を書く・修正する・レビューするときの規約。job の runs-on は ubuntu-slim を既定にし、Docker を使う job、slim で 15 分以内に終わらない job、5 GB の RAM に収まらない job だけを ubuntu-latest にすること、actions/cache の restore・save と key の組み立てを composite action に切り出すこと、公式 Action・build plugin・プロジェクトの task で書ける処理を step の run に複数行の shell script で直書きしないことを扱う。CI の job の追加、lint・テスト・build・リリースの job の新設、キャッシュの追加、runner の見直し、actions.lock で action の版を固定するとき、run に条件分岐・複数コマンド・ファイル削除を書きそうなとき、レビュー指摘への対応でも発火させる。
+disable-model-invocation: true
 ---
 
 # kstack-kb-github-actions
