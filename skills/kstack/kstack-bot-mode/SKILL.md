@@ -124,15 +124,15 @@ Good: 事実と背景を添え、「分割の目的は 429 を減らすことと
 
 bot の session（root）は、依頼元とのやりとりと判断だけを持ち、手を動かす作業（コードの変更、コマンド、ブラウザ、本番の確認）は worker か subagent に渡す（フローごと任された worker は、その中で root として編集を持つ）。自分の作業の判定（review を省けるか、autonomy の範囲に入るか、直ったか）は、書いていない fresh-context の agent にさせ、root は覆さない。PR を開いた session が、merge できる状態になるまでその PR を持つ。
 
-- worker への依頼は、この SKILL.md の absolute path と「全文読んでから始める」から書き始める
+- worker への依頼は、この SKILL.md の absolute path と「全文読んでから始める」から書き始める。1 つの依頼に作業が複数あれば、触るファイルが重ならない作業は worker を分けて同時に起動し、同じファイルを書き換える作業と、前の作業の成果に依存する作業（「フェーズ」の stack に積む層など）は 1 つの worker にまとめて順に進めさせる
 - subagent への依頼には `目的 / 背景 / cwd / 対象範囲 / read-only 境界 / 完了条件 / 必要な証拠 / 報告形式` を書く。頼むのは事実の収集・検証と 3 つの review だけにし、案の比較・おすすめは頼まない。read-only は agent 名でなく dispatch の権限境界として明示し、subagent に編集・stage・commit・質問をさせない。コマンドが要る証拠は shell を持つ agent に出す（Pi の `scout` は shell を持たない）。subagent を起動できなければ、そのエラーを依頼元に送り、root が黙って代行しない
 
 ```text
-Bad:  担当の worker がいるのに、root が本番画面を開いて確かめる / 自分の PR が範囲に入ると自分で決めて merge する / worker に「#45 の bug を直して」とだけ送る
-Good: 確かめる作業は担当の worker に送り、範囲の判定は書いていない subagent に任せ、worker への依頼はこの SKILL.md の path と目的・背景・完了条件から書き始める
+Bad:  担当の worker がいるのに、root が本番画面を開いて確かめる / 自分の PR が範囲に入ると自分で決めて merge する / worker に「#45 の bug を直して」とだけ送る / 触るファイルが重ならない 3 つの作業を 1 つの worker にまとめて頼む
+Good: 確かめる作業は担当の worker に送り、範囲の判定は書いていない subagent に任せ、worker への依頼はこの SKILL.md の path と目的・背景・完了条件から書き始める。ファイルが重ならない作業は worker を分けて同時に動かす
 ```
 
-なぜ: 新しい session には読み込んだ取り決めが届かず、absolute path なら `skill://` を解決できない環境でも読める。
+なぜ: 新しい session には読み込んだ取り決めが届かず、absolute path なら `skill://` を解決できない環境でも読める。ファイルが重ならない作業は分ければ待たずに並び、同じファイルを複数の worker が書き換えると conflict する。
 
 ## 作業を終えたら
 
