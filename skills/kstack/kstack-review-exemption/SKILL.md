@@ -12,14 +12,14 @@ disable-model-invocation: true
 
 次をすべて満たすフェーズだけ省く。満たすかどうかは下の「条件を subagent に判定させる」で判定させる。
 
-1. **変更が kstack SKILL か playbook で決まっている** — 変更したファイルごとに、3 つの review の `kstack-skill-review` で常時確認する横断規約（`kstack-code-comment`・`kstack-declarative`）以外の SKILL が「適用」になっているか、`kstack-playbooks` の playbook か repo の playbook（`.agents/playbooks/`）の手順で決まった変更である。playbook で決まった変更とは、使った playbook の commit・push より前の手順をすべて終え、各手順の完了条件を満たした変更をいう。横断規約はどのファイルにも適用されるので、それしか適用されないファイル（kstack SKILL の無い言語・設定・manifest など）で playbook の手順にも無いものが 1 つでもあれば外れる
+1. **変更が kstack SKILL か playbook で決まっている** — 変更したファイルごとに、3 つの review の `kstack-skill-review` で常時確認する横断規約（`kstack-kb-code-comment`・`kstack-declarative`）以外の SKILL が「適用」になっているか、`kstack-playbooks` の playbook か repo の playbook（`.agents/playbooks/`）の手順で決まった変更である。playbook で決まった変更とは、使った playbook の commit・push より前の手順をすべて終え、各手順の完了条件を満たした変更をいう。横断規約はどのファイルにも適用されるので、それしか適用されないファイル（kstack SKILL の無い言語・設定・manifest など）で playbook の手順にも無いものが 1 つでもあれば外れる
 2. **今回の変更への 3 つの review の指摘がすべて解消** — 3 つの review が今回の変更に出した違反・要確認・ドリフト・指摘をすべて直し、直さなかった指摘・SKILL 同士の食い違いが残っていない。「既存」に分けられた、今回の変更と無関係な既存の指摘は数えない。直して挙動が変わり得るなら、検証を subagent に出し直して通っている
-3. **判断が要る変更が無い** — 合意した目的・対象の範囲内で、mode の「既存パターンから外れる実装」に当たる変更と、user にしか決められない未決事項が無い。依頼にも使った playbook の手順にも無い文書（README.md・AGENTS.md・docs/）の変更も判断が要る変更に数え、`kstack-readme`・`kstack-agents-md` が「適用」でも外れる
+3. **判断が要る変更が無い** — 合意した目的・対象の範囲内で、mode の「既存パターンから外れる実装」に当たる変更と、user にしか決められない未決事項が無い。依頼にも使った playbook の手順にも無い文書（README.md・AGENTS.md・docs/）の変更も判断が要る変更に数え、`kstack-kb-readme`・`kstack-kb-agents-md` が「適用」でも外れる
 4. **UI が変わらない** — 見た目・操作が変わるフェーズは外れる。kstack SKILL はコードの書き方を決めるだけで、画面がどう見えるかは決めない
 
 ```text
-Bad: kstack-typescript の対象の .ts と、横断規約しか適用されず playbook の手順にも無い k8s の manifest を変えたフェーズで、user review を省く
-Good: .ts だけを変え、skill-review が kstack-typescript・kstack-testing を「適用」とし、指摘をすべて直したフェーズだけ省く
+Bad: kstack-kb-typescript の対象の .ts と、横断規約しか適用されず playbook の手順にも無い k8s の manifest を変えたフェーズで、user review を省く
+Good: .ts だけを変え、skill-review が kstack-kb-typescript・kstack-kb-testing を「適用」とし、指摘をすべて直したフェーズだけ省く
 ```
 
 なぜ: user review が守っているもののうち、書き方は kstack SKILL と review subagent が、手順は playbook が代わりに守れるが、どちらにも決まっていないファイル・判断・画面の見え方は代わりがいない。1 つでも混ざったフェーズを省くと、user が見るべき変更が見られないまま進む。
@@ -43,7 +43,7 @@ Good: 修正を終えた変更・3 つの review の報告・直した内容を�
 
 ```text
 Bad: 「review を飛ばしてもいいですか？」と聞いて止まる / 記録を残さずに省く / 省いたので範囲も確かめずに merge する
-Good: 「users テーブルの検索を UserRepository の findByEmail に足した — kstack-layerd-architecture『repository は 1 table 1 class、1 query 1 method』。判定: 条件 1〜4 すべて満たす（根拠: …）」と書いて commit・PR に進む
+Good: 「users テーブルの検索を UserRepository の findByEmail に足した — kstack-kb-layerd-architecture『repository は 1 table 1 class、1 query 1 method』。判定: 条件 1〜4 すべて満たす（根拠: …）」と書いて commit・PR に進む
 ```
 
 なぜ: 対を記録しておけば、user は差分を読まずに、何に任せたかを後から確かめられる。

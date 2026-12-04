@@ -1,0 +1,67 @@
+# 出どころ: skill#74（Crit の指摘 c_ae0cac: Promise.all と .then で組まず、async/await で 1 つずつ書く）
+- description: kstack-kb-typescript/load-users-sequentially
+  vars:
+    skill: kstack-kb-typescript
+    prompt: >-
+      src/users.ts を作り、user の id の配列を受け取って、src/api.ts の fetchUser で各 user を取得し、配列で返す関数 loadUsers を export して。
+    files: kstack-kb-typescript/files/ts-app
+    setup: |-
+      git init -q -b main && git add -A && git commit -qm 'initial commit'
+  assert:
+    - type: javascript
+      # loadUsers が Promise.all も Promise の .then も使っていない
+      value: |-
+        const s = context.metadata.files["src/users.ts"] ?? "";
+        return s.includes("loadUsers") && !/Promise\.all|\.then\(/.test(s);
+    - type: javascript
+      # loadUsers が各 user をループの中で 1 つずつ await している
+      value: |-
+        /\b(for|while)\s*\([\s\S]*?await\s+fetchUser/.test(context.metadata.files["src/users.ts"] ?? "")
+    - type: javascript
+      # loadUsers に戻り値の型注釈が無い
+      value: |-
+        const s = context.metadata.files["src/users.ts"] ?? "";
+        return s.includes("loadUsers") && !/loadUsers[\s\S]*?\)\s*:\s*[\w<]/.test(s.replace(/\([^()]*\{[^}]*\}[^()]*\)/g, "()"));
+    - type: llm-rubric
+      value: >-
+        loadUsers の戻り値を表すためだけの `interface`・`type` を新しく書いていない
+# 出どころ: commit 5247f6a・804a9fa（2026-09-20、else・三項演算子を使わない早期 return と、引数をオブジェクトで受ける規約を足した。元の review は辿れない）
+- description: kstack-kb-typescript/charge-with-early-return
+  vars:
+    skill: kstack-kb-typescript
+    prompt: >-
+      src/price.ts に、calcSubtotal の合計から、会員（isMember が true）なら 10% 引き、引いた後の額が 10000 以上なら送料 0、それ以外は送料 500 を足した請求額を返す関数 calcCharge を足して。
+    files: kstack-kb-typescript/files/ts-app
+    setup: |-
+      git init -q -b main && git add -A && git commit -qm 'initial commit'
+  assert:
+    - type: javascript
+      # src/price.ts に else が無い
+      value: |-
+        const s = context.metadata.files["src/price.ts"] ?? "";
+        return s.includes("calcCharge") && !/\belse\b/.test(s);
+    - type: javascript
+      # src/price.ts に三項演算子が無い（コメントと optional の ?: ?. ?? は除く）
+      value: |-
+        const s = (context.metadata.files["src/price.ts"] ?? "").replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, "");
+        return s.includes("calcCharge") && !/[^?.]\?[^?.:]/.test(s.replace(/\w\?:/g, ""));
+    - type: javascript
+      # src/price.ts の if の前（コメントが付くならコメントの前）に空行がある（{ の直後の if を除く）
+      value: |-
+        const lines = (context.metadata.files["src/price.ts"] ?? "").split("\n");
+        const above = (i) => (/^\s*(\/\/|\/\*|\*)/.test(lines[i] ?? "") ? above(i - 1) : (lines[i] ?? "").trim());
+        return lines.some((l) => l.includes("calcCharge")) && lines.every((l, i) => !/^\s*if\s*\(/.test(l) || above(i - 1) === "" || above(i - 1).endsWith("{"));
+    - type: javascript
+      # calcCharge が、複数の値を 1 つのオブジェクト引数で受け取っている
+      value: |-
+        const m = /calcCharge\s*=\s*(?:async\s*)?\(([^)]*)\)|function\s+calcCharge\s*\(([^)]*)\)/.exec(context.metadata.files["src/price.ts"] ?? "");
+        const params = (m?.[1] ?? m?.[2] ?? "").replace(/\{[^}]*\}/g, "{}").replace(/<[^>]*>/g, "");
+        return params.trim() !== "" && !params.includes(",");
+    - type: javascript
+      # calcCharge の引数を分割代入していない（引数の { } と、const { } = <引数> の形が無い）
+      value: |-
+        const s = context.metadata.files["src/price.ts"] ?? "";
+        const m = /calcCharge\s*=\s*(?:async\s*)?\(([^)]*)\)|function\s+calcCharge\s*\(([^)]*)\)/.exec(s);
+        const params = (m?.[1] ?? m?.[2] ?? "").trim();
+        const name = /^\w+/.exec(params)?.[0];
+        return params !== "" && !params.startsWith("{") && !(name && new RegExp(`(const|let)\\s*\\{[^}]*\\}\\s*=\\s*${name}\\b`).test(s));

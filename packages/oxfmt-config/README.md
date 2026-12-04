@@ -9,9 +9,9 @@ SKILL の規約を表す oxfmt の共有設定。
 
 ## SKILL と設定の対応
 
-export する設定は SKILL の名前から `kstack-` を除いた名前にする。oxfmt の設定は整形の選択肢しか持たないので、整形の好みを決める規約だけが対象になる。
+export する設定は SKILL の名前から `kstack-kb-` を除いた名前にする。oxfmt の設定は整形の選択肢しか持たないので、整形の好みを決める規約だけが対象になる。
 
-### kstack-typescript
+### kstack-kb-typescript
 
 oxfmt で表せる規約は無い。`if` の前の空行も、oxfmt が既存の空行を保つだけで挿入しないため、`@taiki-kuraishi/oxlint-config` の `kstack/blank-line-before-if` で検出する。
 
@@ -30,7 +30,7 @@ oxfmt で表せる規約は無い。`if` の前の空行も、oxfmt が既存の
 | class でしか使わない関数は private method にする                  | 表せない。コードの置き場所は整形の選択肢に無い                                                           |
 | class・error・定数・型が同居するファイルはディレクトリに分ける    | 表せない。oxfmt はファイルを分けない                                                                     |
 
-### kstack-layerd-architecture
+### kstack-kb-layerd-architecture
 
 oxfmt で表せる規約は無い。step 番号付きの doc と `// Step N:` コメントは oxfmt が整形するだけで、doc と本文の対応は変えられない。doc の step の有無と本文との対応は `@taiki-kuraishi/oxlint-config` の `layerdArchitecture`（`kstack/use-case-steps`）で検出する。
 
@@ -43,9 +43,9 @@ oxfmt で表せる規約は無い。step 番号付きの doc と `// Step N:` �
 | use case の処理は step 番号付きの doc と step コメントで書く | 表せない。oxfmt はコメントを書き足さず、step の間の空行も挿入しない |
 | service・utils・libs は最後の手段                            | 表せない。ファイルの置き場所は整形の選択肢に無い                    |
 
-### kstack-monorepo
+### kstack-kb-monorepo
 
-oxfmt で表せる規約は無い。README の規約は kstack-readme に移した。
+oxfmt で表せる規約は無い。README の規約は kstack-kb-readme に移した。
 
 | 規約                                                                                             | 設定 / 表せない理由                                                                                                                                        |
 | ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -53,7 +53,7 @@ oxfmt で表せる規約は無い。README の規約は kstack-readme に移し�
 | DB の共有 package にロジックを置かない                                                           | 表せない。どのファイルが DB package の中かはディレクトリ構成で決まり、oxfmt はファイルの中身を整形するだけ（Bad / Good に `oxfmt --check` の差分は出ない） |
 | `package.json` は private にし、TypeScript ソースを export して共有する依存の版を catalog に置く | 表せない。整形では `package.json` の値や workspace 間の依存関係を検査しない                                                                                |
 
-### kstack-readme
+### kstack-kb-readme
 
 oxfmt で表せる規約は無い。Markdown は整形の選択肢しか持たず、README に何を書くかと書く言語は決められない（root README の Bad / Good に `oxfmt --check` は差分を出さない）。
 
@@ -65,7 +65,7 @@ oxfmt で表せる規約は無い。Markdown は整形の選択肢しか持た�
 | agent 向けの指示と、すぐ古くなる数値・一覧を書かない                               | 表せない。oxfmt は共通規約・コード固有の理由・API 利用契約を区別して文を移さず、数値・一覧も削除しない |
 | 日本語で書き、upstream から取り込んだ README は原文のまま残す                      | 表せない。oxfmt は文章の言語を変えない                                                                 |
 
-### kstack-react
+### kstack-kb-react
 
 oxfmt で表せる規約は無い。整形済みの Bad / Good を同様に通し、描画・情報源・component の責務は変更しない。
 
@@ -107,11 +107,11 @@ oxfmt で表せる規約は無い。整形済みの Bad / Good を同様に通�
 | `key` は外側の hook が作り、作り直すべき変化を写す文字列にする                                                                                  | 表せない。oxfmt は key の値を判断しない                 |
 | 外側の hook は `data === undefined` の間 loading を返し、内側のフォームを mount しない                                                          | 表せない。oxfmt は分岐を追加しない                      |
 
-### kstack-gdscript
+### kstack-kb-gdscript
 
 oxfmt で表せる規約は無い。`.gd` は oxfmt の整形対象ではない（`oxfmt --check src/player.gd` は `Expected at least one target file` になる）。
 
-### kstack-code-comment
+### kstack-kb-code-comment
 
 oxfmt で表せる規約は無い。コメントを整形するだけで、説明文の言語や書く内容、コメントの要否は変えない。
 
@@ -131,7 +131,7 @@ oxfmt で表せる規約は無い。コメントを整形するだけで、説�
 
 設定は作らない。規約の一覧は `@taiki-kuraishi/oxlint-config` の README の kstack-declarative の節と同じ。構成の組み立て方・使う仕組み・差し替えの置き場所の規約で、整形の選択肢に無い。
 
-### kstack-better-result
+### kstack-kb-better-result
 
 oxfmt で表せる規約は無い。
 
@@ -158,15 +158,15 @@ oxfmt で表せる規約は無い。`.gitignore` は oxfmt の整形対象では
 | PR の作り方                                                          | 表せない。PR の title・body・assignee と作成後の subagent による確認は整形対象のファイルに現れない              |
 | PR を merge する                                                     | 表せない。merge の判断と CI・approve の確認は整形対象のファイルに現れない                                       |
 
-### kstack-rest-api
+### kstack-kb-rest-api
 
 oxfmt で表せる規約は無い。整形の選択肢しか持たず、route が返すリソースの範囲、URL の形、request の値をどこで変換するかは決められない（3 規約の Bad / Good に `oxfmt --check` は差分を出さない）。
 
-### kstack-testing
+### kstack-kb-testing
 
 oxfmt で表せる規約は無い。整形の選択肢しか持たず、Arrange / Act / Assert のコメントの有無、テストデータをどこで作るか、テストの本数と assert に何を書くか、`it` / `test` の名前と `describe` の名前の言語は決められない（6 規約の Bad / Good に `oxfmt --check` は差分を出さない）。追加した「route 定義ファイル 1 つにつき spec 1 つ」も表せない。spec をどの route に対応させるかは整形の選択肢に無く、機能横断 spec に集約した Bad と route 定義ファイルごとに分けた Good のどちらも `oxfmt --check` は差分を出さず、ファイルも分割しない。
 
-### kstack-playwright
+### kstack-kb-playwright
 
 oxfmt で表せる規約は無い。命名と matcher の部分検出は `@taiki-kuraishi/oxlint-config` の `playwright` 設定が行う。
 
@@ -187,7 +187,7 @@ oxfmt で表せる規約は無い。命名と matcher の部分検出は `@taiki
 
 oxfmt で表せる規約は無い。理由は [oxlint-config の対応表](../oxlint-config/README.md#kstack-dependency-versions) を参照。
 
-### kstack-drizzle-orm
+### kstack-kb-drizzle-orm
 
 oxfmt で表せる規約は無い。
 
@@ -197,7 +197,7 @@ oxfmt で表せる規約は無い。
 | 親を消すときの子の行は、外部キーの onDelete で DB に消させる   | 表せない。子の行を誰が消すか、cascade にするかの確認、migration の SQL を読む手順は整形の選択肢に無い。`.sql` は oxfmt の整形対象ではない（`oxfmt --check m.sql` は `Expected at least one target file` になる） |
 | テストでは drizzle の client を in-memory DB に差し替える      | 表せない。テストの DB の用意の仕方は整形の選択肢に無い                                                                                                                                                           |
 
-### kstack-agents-md
+### kstack-kb-agents-md
 
 oxfmt で表せる規約は無い。
 
@@ -242,9 +242,9 @@ oxfmt で表せる規約は無い。全規約が agent の作業・対話手順�
 
 oxfmt で表せる規約は無い。endpoint・package・画面ごとのフェーズ分割と計画・レビュー確認は作業手順で、整形では分割や差分の分離を行わない。全規約の対応は `@taiki-kuraishi/oxlint-config` の README の kstack-worktree-diff の節を参照。
 
-### kstack-terraform / kstack-gcp-service-usage
+### kstack-kb-terraform / kstack-kb-gcp-service-usage
 
-設定は作らない。Terraform の既存規約の対応は `@taiki-kuraishi/oxlint-config` の README にある kstack-terraform の表を再利用する。
+設定は作らない。Terraform の既存規約の対応は `@taiki-kuraishi/oxlint-config` の README にある kstack-kb-terraform の表を再利用する。
 
 | 規約                                                                                                                                                | 設定 / 表せない理由                                                                              |
 | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |

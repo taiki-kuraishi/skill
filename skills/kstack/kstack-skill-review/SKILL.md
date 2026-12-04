@@ -1,20 +1,20 @@
 ---
 name: kstack-skill-review
-description: taiki-kuraishi/skill リポジトリの SKILL（kstack-agent-mode、kstack-agents-md、kstack-autonomy、kstack-better-auth、kstack-better-result、kstack-bot-mode、kstack-browse-check、kstack-cloudflare-vite-plugin、kstack-code-comment、kstack-declarative、kstack-dependency-versions、kstack-drift-review、kstack-drizzle-orm、kstack-gcloud、kstack-gcp-service-usage、kstack-gdscript、kstack-git、kstack-github-actions、kstack-handoff、kstack-hono、kstack-layerd-architecture、kstack-lefthook、kstack-mise-actions、kstack-mise-tasks、kstack-monorepo、kstack-nuqs、kstack-playbook-proposal、kstack-playbooks、kstack-playwright、kstack-react、kstack-readme、kstack-rest-api、kstack-review-exemption、kstack-review-request、kstack-tanstack-db、kstack-tanstack-query、kstack-tanstack-router、kstack-terraform、kstack-testing、kstack-typescript、kstack-user-question、kstack-verification-guided-development、kstack-vite、kstack-vite-plus、kstack-worktree-diff）から対象ファイルに当たるものを選んで読み、その規約からズレているコードを指摘するレビュー手順。コードレビュー、diff・PR のレビュー、「SKILL・規約に沿っているか見て」という依頼、実装後の自己レビューで使用すること。
+description: taiki-kuraishi/skill リポジトリの SKILL（kstack-agent-mode、kstack-kb-agents-md、kstack-autonomy、kstack-kb-better-auth、kstack-kb-better-result、kstack-bot-mode、kstack-browse-check、kstack-kb-cloudflare-vite-plugin、kstack-kb-code-comment、kstack-declarative、kstack-dependency-versions、kstack-drift-review、kstack-kb-drizzle-orm、kstack-gcloud、kstack-kb-gcp-service-usage、kstack-kb-gdscript、kstack-git、kstack-kb-github-actions、kstack-handoff、kstack-kb-hono、kstack-kb-layerd-architecture、kstack-kb-lefthook、kstack-kb-mise-actions、kstack-kb-mise-tasks、kstack-kb-monorepo、kstack-kb-nuqs、kstack-playbook-proposal、kstack-playbooks、kstack-kb-playwright、kstack-kb-react、kstack-kb-readme、kstack-kb-rest-api、kstack-review-exemption、kstack-review-request、kstack-kb-tanstack-db、kstack-kb-tanstack-query、kstack-kb-tanstack-router、kstack-kb-terraform、kstack-kb-testing、kstack-kb-typescript、kstack-user-question、kstack-verification-guided-development、kstack-kb-vite、kstack-kb-vite-plus、kstack-worktree-diff）から対象ファイルに当たるものを選んで読み、その規約からズレているコードを指摘するレビュー手順。コードレビュー、diff・PR のレビュー、「SKILL・規約に沿っているか見て」という依頼、実装後の自己レビューで使用すること。
 ---
 
 # kstack-skill-review
 
 コードを、taiki-kuraishi/skill リポジトリで定義された下記の SKILL の規約と突き合わせてレビューする。指摘の根拠はすべてこれらの規約に置く。根拠が SKILL にあれば、指摘された側は規約を読んで納得でき、合意済みのルールとレビュアーの好みが混ざらない。
 
-- 常時確認する横断規約（どのコード・設定の変更でも開く）: `kstack-code-comment`、`kstack-declarative`
+- 常時確認する横断規約（どのコード・設定の変更でも開く）: `kstack-kb-code-comment`、`kstack-declarative`
 - 対象に応じて選ぶ規約（対象ファイルが当たる分類だけ開く）
-  - 言語（拡張子 `.ts`・`.tsx`・`.gd`）: `kstack-typescript`、`kstack-gdscript`
-  - FW・ライブラリ（import や設定ファイルに現れる）: `kstack-better-auth`、`kstack-better-result`、`kstack-cloudflare-vite-plugin`、`kstack-drizzle-orm`、`kstack-hono`、`kstack-nuqs`、`kstack-react`、`kstack-rest-api`、`kstack-tanstack-db`、`kstack-tanstack-query`、`kstack-tanstack-router`、`kstack-vite`、`kstack-vite-plus`
-  - 構成・依存（層の置き場所、workspace package、`package.json`・`mise.toml` などの版指定）: `kstack-dependency-versions`、`kstack-layerd-architecture`、`kstack-monorepo`
-  - インフラ・CI・ツール（`.tf`、workflow YAML、`mise.toml` の task、`lefthook.yml`、GCP）: `kstack-gcloud`、`kstack-gcp-service-usage`、`kstack-github-actions`、`kstack-lefthook`、`kstack-mise-actions`、`kstack-mise-tasks`、`kstack-terraform`
-  - テスト（spec・test ファイル、UI の動作確認）: `kstack-browse-check`、`kstack-playwright`、`kstack-testing`
-  - 文書（README.md・AGENTS.md・CLAUDE.md）: `kstack-agents-md`、`kstack-readme`
+  - 言語（拡張子 `.ts`・`.tsx`・`.gd`）: `kstack-kb-typescript`、`kstack-kb-gdscript`
+  - FW・ライブラリ（import や設定ファイルに現れる）: `kstack-kb-better-auth`、`kstack-kb-better-result`、`kstack-kb-cloudflare-vite-plugin`、`kstack-kb-drizzle-orm`、`kstack-kb-hono`、`kstack-kb-nuqs`、`kstack-kb-react`、`kstack-kb-rest-api`、`kstack-kb-tanstack-db`、`kstack-kb-tanstack-query`、`kstack-kb-tanstack-router`、`kstack-kb-vite`、`kstack-kb-vite-plus`
+  - 構成・依存（層の置き場所、workspace package、`package.json`・`mise.toml` などの版指定）: `kstack-dependency-versions`、`kstack-kb-layerd-architecture`、`kstack-kb-monorepo`
+  - インフラ・CI・ツール（`.tf`、workflow YAML、`mise.toml` の task、`lefthook.yml`、GCP）: `kstack-gcloud`、`kstack-kb-gcp-service-usage`、`kstack-kb-github-actions`、`kstack-kb-lefthook`、`kstack-kb-mise-actions`、`kstack-kb-mise-tasks`、`kstack-kb-terraform`
+  - テスト（spec・test ファイル、UI の動作確認）: `kstack-browse-check`、`kstack-kb-playwright`、`kstack-kb-testing`
+  - 文書（README.md・AGENTS.md・CLAUDE.md）: `kstack-kb-agents-md`、`kstack-kb-readme`
   - 開発フロー（SKILL・playbook・作業手順・git 操作の変更）: `kstack-agent-mode`、`kstack-autonomy`、`kstack-bot-mode`、`kstack-drift-review`、`kstack-git`、`kstack-handoff`、`kstack-playbook-proposal`、`kstack-playbooks`、`kstack-review-exemption`、`kstack-review-request`、`kstack-user-question`、`kstack-verification-guided-development`、`kstack-worktree-diff`
 
 ## 手順
@@ -34,19 +34,19 @@ SKILL や対象ファイルが多く、subagent が使える環境なら、手�
 ```md
 ## 違反
 
-- `src/client/judge.ts:42` — [kstack-typescript] else・三項演算子を使わない。早期 return する
+- `src/client/judge.ts:42` — [kstack-kb-typescript] else・三項演算子を使わない。早期 return する
   - ズレ: 異常系が else の中にあり、主処理がネストしている
   - 修正案: `if (!res.ok) { return Result.err(...) }` を先に置き、else を外す
 
 ## 要確認
 
-- `src/steps/launch.ts:10` — [kstack-layerd-architecture] use case は execute だけを持つ
+- `src/steps/launch.ts:10` — [kstack-kb-layerd-architecture] use case は execute だけを持つ
   - 判断が割れる理由: ...
 
 ## 確認済み
 
-- 違反なし: kstack-better-result, kstack-testing
-- 適用外: kstack-playwright（開いたが、ブラウザテストが対象に無い）
+- 違反なし: kstack-kb-better-result, kstack-kb-testing
+- 適用外: kstack-kb-playwright（開いたが、ブラウザテストが対象に無い）
 ```
 
 ## 判断の目安

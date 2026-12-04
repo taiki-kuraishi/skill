@@ -140,7 +140,7 @@ esac
     );
     await cp(this.options.config.skills, skillsRoot, { recursive: true });
 
-    // Bunx skills add と同じく、入れ子の SKILL（kstack-mise/tasks）を frontmatter の name のディレクトリに置く
+    // Bunx skills add と同じく、入れ子の SKILL（kstack-kb-mise/tasks）を frontmatter の name のディレクトリに置く
     for (const file of await readdir(skillsRoot, { recursive: true })) {
       if (path.basename(file) !== "SKILL.md" || !path.dirname(file).includes(path.sep)) {
         continue;

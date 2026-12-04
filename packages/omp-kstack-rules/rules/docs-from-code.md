@@ -5,4 +5,4 @@ scope: "tool:edit(**/README.md), tool:write(**/README.md), tool:edit(**/AGENTS.m
 interruptMode: always
 repeatMode: once
 ---
-この文書の変更は、依頼に含まれていますか。書こうとしている文が、コード・設定を読めば分かる事実や、特定のコードの理由になっていませんか。どちらかに当たるなら書かずに、理由はコードのコメントへ、文書の案は報告へ回してください（kstack-agents-md・kstack-readme）。
+この文書の変更は、依頼に含まれていますか。書こうとしている文が、コード・設定を読めば分かる事実や、特定のコードの理由になっていませんか。どちらかに当たるなら書かずに、理由はコードのコメントへ、文書の案は報告へ回してください（kstack-kb-agents-md・kstack-kb-readme）。

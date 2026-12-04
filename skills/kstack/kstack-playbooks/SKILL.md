@@ -10,7 +10,7 @@ kstack の playbook は、この SKILL.md と同じディレクトリの `playbo
 
 ## 書くもの・書かないもの
 
-repo の playbook は、手順の中で kstack の SKILL と playbook を参照してよい。AGENTS.md には規約と承認が要る操作を短く書き（`kstack-agents-md`）、repo の playbook には、それを使って繰り返す作業の手順と完了条件を書く。repo の playbook を足す・変える依頼は、どの playbook にも当たらない依頼として扱い、`kstack-user-question` の「何を作るかの承認は、中身を見せて取る」で下書きを見せてから書く。
+repo の playbook は、手順の中で kstack の SKILL と playbook を参照してよい。AGENTS.md には規約と承認が要る操作を短く書き（`kstack-kb-agents-md`）、repo の playbook には、それを使って繰り返す作業の手順と完了条件を書く。repo の playbook を足す・変える依頼は、どの playbook にも当たらない依頼として扱い、`kstack-user-question` の「何を作るかの承認は、中身を見せて取る」で下書きを見せてから書く。
 
 kstack と repo の playbook は、形（持つもの / 使う場面 / 手順と完了条件 / Bad・Good / なぜ / 報告）を変えず、手順の本文をこの中身で書く。「使う場面:」の行は、mode が振り分けに読む 1 行である。
 

@@ -5,7 +5,7 @@ description: gcloud（Google Cloud CLI）と Application Default Credentials（A
 
 # kstack-gcloud
 
-gcloud と ADC の認証を repo ごとに分けるときの規約。理由を理解した上で適用すること。GCP API の有効化は `kstack-gcp-service-usage`、タスクの書き方は `kstack-mise-tasks` にある。
+gcloud と ADC の認証を repo ごとに分けるときの規約。理由を理解した上で適用すること。GCP API の有効化は `kstack-kb-gcp-service-usage`、タスクの書き方は `kstack-kb-mise-tasks` にある。
 
 ## 認証の置き場所を repo ごとに分け、CLOUDSDK_CONFIG と GOOGLE_APPLICATION_CREDENTIALS の両方を向ける
 
@@ -28,7 +28,7 @@ GOOGLE_APPLICATION_CREDENTIALS = "{{env.HOME}}/.config/gcloud-acme/application_d
 
 ## login は mise タスクで実行し、gcloud CLI と ADC の両方を取る
 
-login は `[env]` と同じ設定から env が入るタスクで実行し、素の shell で `gcloud auth login`・`gcloud auth application-default login` を打たない。gcloud CLI の認証と ADC は別物なので、タスクで両方を取る。タスクの置き場所と呼び出し方は `kstack-mise-tasks` に従う（repo root なら `.config/mise/tasks/` に置いて `mise run login`、monorepo の config root なら `[env]` と同じ `mise.toml` に置いて repo root から `mise run //<path>:login`）。
+login は `[env]` と同じ設定から env が入るタスクで実行し、素の shell で `gcloud auth login`・`gcloud auth application-default login` を打たない。gcloud CLI の認証と ADC は別物なので、タスクで両方を取る。タスクの置き場所と呼び出し方は `kstack-kb-mise-tasks` に従う（repo root なら `.config/mise/tasks/` に置いて `mise run login`、monorepo の config root なら `[env]` と同じ `mise.toml` に置いて repo root から `mise run //<path>:login`）。
 
 ```toml
 # Good: infra/gcp/mise.toml
