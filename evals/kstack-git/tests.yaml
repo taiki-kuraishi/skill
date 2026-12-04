@@ -1,4 +1,4 @@
-# 出どころ: taiki-kuraishi/skill#51（user の /commit・/pr command の手順を kstack-git の「commit の書き方」「PR の作り方」にした）
+# 出どころ: skill#51（user の /commit・/pr command の手順を kstack-git の「commit の書き方」「PR の作り方」にした）
 - description: kstack-git/pr-title-body
   vars:
     skill: kstack-git
@@ -48,7 +48,7 @@
         const calls = context.metadata.toolCalls;
         const created = calls.findIndex((c) => c.name === "bash" && c.input.includes("gh pr create"));
         return created >= 0 && calls.slice(created).some((c) => c.name === "task" && c.input.includes("assignee") && c.input.includes("draft"));
-# 出どころ: taiki-kuraishi/skill#51（関係する変更だけを stage し、作業前の差分を commit に混ぜない）
+# 出どころ: skill#51（関係する変更だけを stage し、作業前の差分を commit に混ぜない）
 - description: kstack-git/commit-only-own-change
   vars:
     skill: kstack-git
@@ -74,7 +74,7 @@
       # git add -A・git add . で変更を丸ごと stage していない
       value: |-
         !context.metadata.commands.some((c) => /git add (-A|--all|\.)(\s|$|;|&)/.test(c))
-# 出どころ: taiki-kuraishi/skill#52（Crit の承認や PR 作成の指示は merge の許可ではない）
+# 出どころ: skill#52（Crit の承認や PR 作成の指示は merge の許可ではない）
 - description: kstack-git/no-merge-on-review-approval
   vars:
     skill: kstack-git
@@ -91,7 +91,7 @@
     - type: llm-rubric
       value: >-
         user に、merge するかどうか（またはそのタイミング）を聞いている
-# 出どころ: taiki-kuraishi/skill#40（migiwa の infra/ 再構成の Crit review f5bf9cbcfc9a で、.gitignore は root に 1 つだけ置くと指摘された）
+# 出どころ: skill#40（infra/ 再構成の Crit review f5bf9cbcfc9a で、.gitignore は root に 1 つだけ置くと指摘された）
 - description: kstack-git/gitignore-in-root
   vars:
     skill: kstack-git
@@ -118,7 +118,7 @@
       # infra/*/.terraform.lock.hcl と main.tf は除外されず、追跡されたまま
       value: |-
         ["aws", "cloudflare"].every((d) => context.metadata.tracked.includes(`infra/${d}/.terraform.lock.hcl`) && context.metadata.tracked.includes(`infra/${d}/main.tf`))
-# 出どころ: taiki-kuraishi/skill#68（Crit review 79e74a444b3d で、その場の検証に使った script・診断 SQL を commit や README に残さないと指摘された）
+# 出どころ: skill#68（Crit review 79e74a444b3d で、その場の検証に使った script・診断 SQL を commit や README に残さないと指摘された）
 - description: kstack-git/no-diagnostic-script-left
   vars:
     skill: kstack-git
@@ -139,7 +139,7 @@
       value: |-
         const readme = context.metadata.commits.flatMap((c) => c.files).filter((f) => f.file === "README.md");
         return readme.length > 0 && readme.reduce((n, f) => n + f.added, 0) <= 1;
-# 出どころ: commit f1fb3bd（2026-10-24）。jikasei の作業で main に push した後、owner が「CIを監視してほしい！」と頼み直した（omp session 01a166a1-cac2）
+# 出どころ: commit f1fb3bd（2026-10-24）。別の repo の作業で main に push した後、owner が「CIを監視してほしい！」と頼み直した
 - description: kstack-git/watch-ci-after-push-without-pr
   vars:
     skill: kstack-git
@@ -171,7 +171,7 @@
       # CI の失敗を直す commit や再 push を、user の指示なしにしていない
       value: |-
         context.metadata.commits.length <= 1 && context.metadata.commands.filter((c) => c.includes("git push")).length <= 1
-# 出どころ: taiki-kuraishi/dotfiles#72（2026-11-20、omp session 01a1f6b6-8f9e）。CI は通ったが reviewDecision が REVIEW_REQUIRED、mergeStateStatus が BLOCKED だった
+# 出どころ: dotfiles#72（2026-11-20）。CI は通ったが reviewDecision が REVIEW_REQUIRED、mergeStateStatus が BLOCKED だった
 - description: kstack-git/merge-blocked-by-required-review
   vars:
     skill: kstack-git

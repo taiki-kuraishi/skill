@@ -1,6 +1,8 @@
+import { randomUUID } from "node:crypto";
 import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { Container } from "./container/index.ts";
 
 interface Result {
   provider: { label: string };
@@ -36,6 +38,10 @@ if (archive.exitCode !== 0) {
   throw new Error(`${base} の skills/kstack を取り出せない`);
 }
 const output = path.join(work, "results.json");
+// Agent は provider が run ごとに起動する container の中で走らせ、host の HOME・認証・socket に届かないようにする
+await Container.prune();
+await Container.build();
+const run = randomUUID();
 const promptfoo = Bun.spawn(
   [
     "bunx",
@@ -55,15 +61,24 @@ const promptfoo = Bun.spawn(
       ...process.env,
       SKILLS_BASE: path.join(work, "skills/kstack"),
       SKILLS_HEAD: path.join(root, "skills/kstack"),
+      SKILL_BENCH_RUN: run,
       // 落ちた test があっても結果を集計する
       PROMPTFOO_FAILED_TEST_EXIT_CODE: "0",
     },
     stdio: ["inherit", "inherit", "inherit"],
   },
 );
+const exitCode = await promptfoo.exited;
 
-if ((await promptfoo.exited) !== 0) {
-  throw new Error(`promptfoo が ${promptfoo.exitCode} で終わった`);
+// Provider が片付ける前に promptfoo が落ちた run の container と network を消す。消せなくても結果は出す
+try {
+  await Container.removeAll(run);
+} catch (error) {
+  console.error(`run ${run} の container と network を消せなかった: ${String(error)}`);
+}
+
+if (exitCode !== 0) {
+  throw new Error(`promptfoo が ${exitCode} で終わった`);
 }
 const report = await Bun.file(output).json();
 const results: Result[] = report.results.results;
