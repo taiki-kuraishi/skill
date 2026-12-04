@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { randomUUID } from "node:crypto";
+import { Container } from "../container/index.ts";
 
 const [cohort, outputArg] = process.argv.slice(2);
 const suites = {
@@ -46,6 +48,7 @@ defaultTest.assert = defaultTest.assert.filter((item) => item.metric !== "prefer
 const resultPath = path.join(output, `${cohort}.json`);
 assert(!(await Bun.file(resultPath).exists()), `既存の測定結果を上書きしない: ${resultPath}`);
 const work = await mkdtemp(path.join(tmpdir(), "kstack-item212-"));
+const run = randomUUID();
 
 try {
   await mkdir(output, { recursive: true });
@@ -54,7 +57,7 @@ try {
   for (const variant of variants) {
     const snapshot = path.join(work, variant.label);
     await mkdir(snapshot);
-    const rev = await Bun.$`git rev-parse ${variant.ref}`.text();
+    const rev = await Bun.$`git rev-parse origin/${variant.ref}`.text();
     const sha = rev.trim();
     const files = ["skills/kstack", variant.rules].filter(Boolean);
     await Bun.$`git archive ${sha} ${files} | tar -x -C ${snapshot}`.quiet();
@@ -89,6 +92,9 @@ try {
     PROMPTFOO_FAILED_TEST_EXIT_CODE: "0",
   };
   delete env.GH_TOKEN;
+  // Agent は provider が run ごとに起動する container の中で走らせ、host の HOME・認証・socket に届かないようにする
+  await Container.build();
+  env.SKILL_BENCH_RUN = run;
   const pf = Bun.spawn(
     [
       "bunx",
@@ -111,5 +117,6 @@ try {
   const results = document.results.results;
   assert.equal(results.length, selected.length * variants.length * repeat);
 } finally {
+  await Container.removeAll(run);
   await rm(work, { recursive: true, force: true });
 }

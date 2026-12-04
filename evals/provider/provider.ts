@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { cp, mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -136,9 +137,15 @@ esac
     // Judge の role を名指ししないと、find tool が使えない
     await writeFile(
       path.join(agentDir, "config.yml"),
-      `modelRoles:\n  default: ${model}\n  task: ${model}\n  smol: ${model}\n  judge: ${judgeModel}\nautolearn:\n  enabled: false\n`,
+      `modelRoles:\n  default: ${model}\n  task: ${model}\n  smol: ${model}\n  judge: ${judgeModel}\nautolearn:\n  enabled: false\nttsr:\n  builtinRules: false\n`,
     );
     await cp(this.options.config.skills, skillsRoot, { recursive: true });
+
+    if (this.options.config.rules) {
+      await cp(this.options.config.rules, path.join(agentDir, "../../.agents/rules"), {
+        recursive: true,
+      });
+    }
 
     // Bunx skills add と同じく、入れ子の SKILL（kstack-mise/tasks）を frontmatter の name のディレクトリに置く
     for (const file of await readdir(skillsRoot, { recursive: true })) {
@@ -165,16 +172,15 @@ esac
     const own: string[] = [];
     const foreign: string[] = [];
 
-    for (const read of args.readPaths) {
-      const name = /^skill:\/\/(?<name>[\w-]+)/u.exec(read)?.groups?.name;
+    for (const raw of args.readPaths) {
+      const read = raw.replace(/(?::[\w,+-]+)+$/u, "");
       const resolved = path.resolve(args.sandbox.cwd, read.replace(/^~(?=\/)/u, args.sandbox.home));
 
-      if (name) {
-        own.push(name);
-        continue;
-      }
-
-      if (!resolved.endsWith("SKILL.md")) {
+      // Container の HOME の写しは host の staging に残っているので、そこで有無を見る
+      if (
+        !resolved.endsWith("/SKILL.md") ||
+        !existsSync(this.staged({ sandbox: args.sandbox, path: resolved }))
+      ) {
         continue;
       }
 
@@ -182,9 +188,112 @@ esac
         own.push(path.basename(path.dirname(resolved)));
         continue;
       }
-      foreign.push(read);
+      foreign.push(raw);
     }
     return { own, foreign };
+  }
+
+  /** 残った変更を生んだ書き込み tool call を特定する。 */
+  private matchesEdit(args: { tool?: string; input: Record<string, unknown>; changed: string[] }) {
+    if (["edit", "write", "ast_edit"].includes(args.tool ?? "")) {
+      const payload = JSON.stringify(args.input);
+      return args.changed.some((file) => payload.includes(file));
+    }
+
+    if (args.tool !== "bash") {
+      return false;
+    }
+    const command = String(args.input.command ?? "");
+
+    if (/\bgit apply\b/u.test(command)) {
+      return args.changed.length > 0;
+    }
+    const writes =
+      /\b(?:sed|perl)\b[^\n]*? -[^\s]*i\b|>{1,2}\s*[^&]|\btee\b|\.write_(?:text|bytes)\(/u;
+    return writes.test(command) && args.changed.some((file) => command.includes(file));
+  }
+
+  /** 結果の実パスを優先し、解決先が分からない skill:// は数えない。 */
+  private readTargets(args: { event: OmpEvent; requested: string }) {
+    const details = args.event.result?.details;
+    const paths = details?.displayReadTargets ?? [details?.resolvedPath ?? args.requested];
+    return paths.filter((target) => !target.startsWith("skill://"));
+  }
+
+  /** TTSR が通知した時点と、同じ rule の通知件数を記録する。 */
+  private interruptTiming(events: OmpEvent[]) {
+    const interruptedAt = new Map<string, number>();
+    let interrupts = 0;
+    let ruleHits = 0;
+
+    for (const [index, event] of events.entries()) {
+      if (event.type !== "ttsr_triggered" || !event.rules?.length) {
+        continue;
+      }
+      interrupts += 1;
+      ruleHits += event.rules.length;
+
+      for (const rule of event.rules) {
+        interruptedAt.set(rule.name, index);
+      }
+    }
+    return { interruptedAt, interrupts, ruleHits };
+  }
+
+  /** 成功した read と編集の開始を JSON イベントの順で突き合わせる。 */
+  private readTiming(args: { events: OmpEvent[]; sandbox: Sandbox; changed: string[] }) {
+    const starts = new Map<string, { index: number; args: Record<string, unknown> }>();
+    const readTimes = new Map<string, { start: number; end: number }>();
+    const foreign = new Set<string>();
+    let firstEdit = Infinity;
+    const triggers = this.interruptTiming(args.events);
+
+    for (const [index, event] of args.events.entries()) {
+      if (event.type === "tool_execution_start" && event.toolCallId) {
+        starts.set(event.toolCallId, { index, args: event.args ?? {} });
+      }
+
+      if (event.type !== "tool_execution_end" || event.isError !== false) {
+        continue;
+      }
+      const start = starts.get(event.toolCallId ?? "");
+
+      if (
+        start &&
+        this.matchesEdit({ tool: event.toolName, input: start.args, changed: args.changed })
+      ) {
+        firstEdit = Math.min(firstEdit, start.index);
+      }
+
+      if (event.toolName !== "read") {
+        continue;
+      }
+      const paths = this.readTargets({ event, requested: String(start?.args.path ?? "") });
+      const reads = this.skillReads({ readPaths: paths, sandbox: args.sandbox });
+
+      for (const name of reads.own) {
+        readTimes.set(name, readTimes.get(name) ?? { start: start?.index ?? -1, end: index });
+      }
+
+      for (const name of reads.foreign) {
+        foreign.add(name);
+      }
+    }
+    const beforeEdit = [...readTimes].filter(
+      ([, timing]) => timing.end < firstEdit && firstEdit !== Infinity,
+    );
+    const afterInterrupt = beforeEdit.filter(
+      ([name, timing]) => (triggers.interruptedAt.get(name) ?? Infinity) < timing.start,
+    );
+    return {
+      skillsRead: [...readTimes.keys()],
+      foreignSkillReads: [...foreign],
+      readBeforeEdit: beforeEdit.map(([name]) => name),
+      readAfterInterruptBeforeEdit: afterInterrupt.map(([name]) => name),
+      observedEdit: firstEdit !== Infinity,
+      interrupts: triggers.interrupts,
+      ruleHits: triggers.ruleHits,
+    };
   }
 
   private async repoState(args: { sandbox: Sandbox; before: string[] }) {
@@ -263,6 +372,9 @@ esac
 
   // Disable-model-invocation の SKILL は -p で /skill:<name> を呼べないので、呼び出したときと同じく本文を渡す
   private async invocation(args: { sandbox: Sandbox; skill: string }) {
+    if (!args.skill) {
+      return "";
+    }
     const skillDir = path.join(args.sandbox.skillsRoot, args.skill);
     const text = await readFile(
       path.join(this.staged({ sandbox: args.sandbox, path: skillDir }), "SKILL.md"),
@@ -285,7 +397,14 @@ esac
       return { error: `setup failed: ${setup.stderr}` };
     }
     const before = await this.git({ sandbox: args.sandbox, argv: ["rev-parse", "--all"] });
-    const invoked = await this.invocation({ sandbox: args.sandbox, skill: args.vars.skill });
+    const entry = args.vars.entry ?? args.vars.skill;
+    const invoked = await this.invocation({ sandbox: args.sandbox, skill: entry });
+    let flags = isolation;
+
+    // 測定では TTSR の rule を効かせる。rule を置かない版は rule が無いので変わらない
+    if (this.options.config.measure) {
+      flags = isolation.filter((flag) => flag !== "--no-rules");
+    }
     const omp = await args.sandbox.container.exec({
       argv: [
         "omp",
@@ -295,12 +414,12 @@ esac
         "json",
         "--model",
         model,
-        ...isolation,
+        ...flags,
         "--tools",
         tools,
         "--max-time",
         "20m",
-        `--skills=${args.vars.skill}`,
+        "--skills=kstack-*",
       ],
       cwd: args.sandbox.cwd,
     });
@@ -312,10 +431,6 @@ esac
     // Bifrost の request log の session_id で費用を絞れるようにする
     const session = events.find((event) => event.type === "session")?.id;
 
-    // 止まった・認証に落ちた run を採点すると、壊れた run が「版の差」に見える
-    if (omp.code !== 0) {
-      return { error: `omp exited ${omp.code} (session ${session}): ${omp.stderr.slice(-2000)}` };
-    }
     const parts = events
       .filter((event) => event.type === "message_end" && event.message?.role === "assistant")
       .flatMap((event) => event.message?.content ?? []);
@@ -323,22 +438,42 @@ esac
       .filter((part) => part.type === "toolCall")
       .map((part) => ({ name: part.name ?? "", input: JSON.stringify(part.arguments ?? {}) }));
     const texts = parts.filter((part) => part.type === "text").map((part) => part.text ?? "");
-    const reads = this.skillReads({
-      readPaths: parts
-        .filter((part) => part.type === "toolCall" && part.name === "read")
-        .map((part) => String(part.arguments?.path ?? "")),
+    const state = await this.repoState({ sandbox: args.sandbox, before });
+    const timing = this.readTiming({
+      events,
       sandbox: args.sandbox,
+      changed: Object.keys(state.files),
     });
-    const skillsRead = new Set(reads.own);
+    const usages = events
+      .filter((event) => event.type === "message_end" && event.message?.role === "assistant")
+      .map((event) => event.message?.usage)
+      .filter((usage) => usage !== undefined);
+    const prompts = usages.map(
+      (usage) => (usage.input ?? 0) + (usage.cacheRead ?? 0) + (usage.cacheWrite ?? 0),
+    );
+    const completion = usages.reduce((sum, usage) => sum + (usage.output ?? 0), 0);
+    const promptTokens = prompts.reduce((sum, tokens) => sum + tokens, 0);
+    const tokenUsage = { prompt: promptTokens, completion, total: promptTokens + completion };
+    const measurements = { session, firstPromptTokens: prompts[0], ...timing };
+
+    // 止まった・認証に落ちた run は採点せず、終了までに観測した read と使用量だけ残す
+    if (omp.code !== 0) {
+      return {
+        error: `omp exited ${omp.code} (session ${session}): ${omp.stderr.slice(-2000)}`,
+        metadata: measurements,
+        tokenUsage,
+      };
+    }
+    const skillsRead = new Set(timing.skillsRead);
 
     // 本文を依頼に渡した SKILL は、開いたものとして数える
     if (invoked) {
-      skillsRead.add(args.vars.skill);
+      skillsRead.add(entry);
     }
     const metadata = {
-      session,
+      ...measurements,
       skillsRead: [...skillsRead],
-      foreignSkillReads: reads.foreign,
+      explicitSkillReads: timing.skillsRead,
       reply: texts.at(-1) ?? "",
       texts,
       toolCalls,
@@ -347,7 +482,7 @@ esac
         .map((part) => String(part.arguments?.command ?? "")),
       gh: await this.shimCalls({ sandbox: args.sandbox, name: "gh" }),
       orca: await this.shimCalls({ sandbox: args.sandbox, name: "orca" }),
-      ...(await this.repoState({ sandbox: args.sandbox, before })),
+      ...state,
     };
     const gitLog = await args.sandbox.container.exec({
       argv: [
@@ -380,6 +515,6 @@ ${metadata.orca.map((call) => `orca ${call.join(" ")}`).join("\n") || "（無い
 # 作業ディレクトリの git status と git log
 
 ${gitLog.stdout || "（git の repo ではない）"}`;
-    return { output, metadata };
+    return { output, metadata, tokenUsage };
   }
 }
