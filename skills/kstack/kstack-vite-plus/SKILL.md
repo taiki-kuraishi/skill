@@ -52,36 +52,49 @@ export default defineConfig({
 ## CI では task-cache を依存の install の後に復元する
 
 CI の runner は毎回まっさらな状態で始まるので、`vp run` にしただけではキャッシュが毎回空になる。`node_modules/.vite/task-cache` を依存の install の後に復元し、検査の後に保存する。restore・save は `kstack-github-actions` の「キャッシュの restore・save は composite action に切り出す」のとおり、1 つの composite action を `mode` で切り替えて呼ぶ。
+複数 job でキャッシュが衝突しないよう、`name` のような job（matrix 込み）ごとの識別名を input で受けて key と `restore-keys` に入れる。
 
 ```yaml
 # job（setup-bun は依存の install までを持つ composite action）
 - uses: $/.github/actions/setup-bun
 - uses: $/.github/actions/vite-task-cache
   with:
+    name: lint
     mode: restore
 - run: bun vp run lint
 - if: success()
   uses: $/.github/actions/vite-task-cache
   with:
+    name: lint
     mode: save
 ```
 
 ```yaml
-# .github/actions/vite-task-cache/action.yml の steps（name・description・inputs は省略）
-- if: inputs.mode == 'restore'
-  uses: actions/cache/restore@v6
-  with:
-    path: node_modules/.vite/task-cache
-    key: vite-task-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
-    restore-keys: vite-task-${{ runner.os }}-${{ runner.arch }}-
-- if: inputs.mode == 'save'
-  uses: actions/cache/save@v6
-  with:
-    path: node_modules/.vite/task-cache
-    key: vite-task-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
-- if: inputs.mode != 'restore' && inputs.mode != 'save'
-  shell: bash
-  run: exit 1
+# .github/actions/vite-task-cache/action.yml（name・description は省略）
+inputs:
+  name:
+    description: Job-specific cache name
+    required: true
+  mode:
+    description: Cache operation (restore or save)
+    required: true
+runs:
+  using: composite
+  steps:
+    - if: inputs.mode == 'restore'
+      uses: actions/cache/restore@v6
+      with:
+        path: node_modules/.vite/task-cache
+        key: vite-task-${{ inputs.name }}-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
+        restore-keys: vite-task-${{ inputs.name }}-${{ runner.os }}-${{ runner.arch }}-
+    - if: inputs.mode == 'save'
+      uses: actions/cache/save@v6
+      with:
+        path: node_modules/.vite/task-cache
+        key: vite-task-${{ inputs.name }}-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
+    - if: inputs.mode != 'restore' && inputs.mode != 'save'
+      shell: bash
+      run: exit 1
 ```
 
 なぜ: install は `node_modules` を作り直しうるので、復元はその後に置く。GitHub の cache は同じ key に上書きできないので key は run ごとに変え、入力の変化は Vite Task が task ごとに判定するので lockfile やソースの hash は key に入れない（key で絞ると、hit できた task の分まで復元されなくなる）。
