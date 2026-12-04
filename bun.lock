@@ -13,7 +13,7 @@
     },
     "packages/omp-kstack-rules": {
       "name": "@taiki-kuraishi/omp-kstack-rules",
-      "version": "0.1.0",
+      "version": "0.2.0",
     },
     "packages/omp-skill-reread": {
       "name": "@taiki-kuraishi/omp-skill-reread",
