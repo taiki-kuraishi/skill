@@ -1,6 +1,6 @@
 ---
 name: kstack-github-actions
-description: GitHub Actions の workflow（.github/workflows/*.yml）や composite action を書く・修正する・レビューするときの規約。job の runs-on は ubuntu-slim を既定にし、Docker を使う job、slim で 15 分以内に終わらない job、5 GB の RAM に収まらない job だけを ubuntu-latest にすること、actions/cache の restore・save と key の組み立てを composite action に切り出すことを扱う。CI の job の追加、lint・テスト・build の job の新設、キャッシュの追加、runner の見直し、actions.lock で action の版を固定するとき、レビュー指摘への対応でも発火させる。
+description: GitHub Actions の workflow（.github/workflows/*.yml）や composite action を書く・修正する・レビューするときの規約。job の runs-on は ubuntu-slim を既定にし、Docker を使う job、slim で 15 分以内に終わらない job、5 GB の RAM に収まらない job だけを ubuntu-latest にすること、actions/cache の restore・save と key の組み立てを composite action に切り出すこと、公式 Action・build plugin・プロジェクトの task で書ける処理を step の run に複数行の shell script で直書きしないことを扱う。CI の job の追加、lint・テスト・build・リリースの job の新設、キャッシュの追加、runner の見直し、actions.lock で action の版を固定するとき、run に条件分岐・複数コマンド・ファイル削除を書きそうなとき、レビュー指摘への対応でも発火させる。
 ---
 
 # kstack-github-actions
@@ -94,3 +94,25 @@ build-image:
 ```
 
 なぜ: key と restore-keys の prefix は restore と save、job 間で一致していないとキャッシュが黙ってヒットしなくなる。組み立てを 1 か所に閉じ込めれば、job 側は名前と `mode` を渡すだけで済み、規則の変更も 1 か所で終わる。`mode` を誤ったまま両方の step を飛ばすと、キャッシュが効かないまま job が成功する。
+
+## run は 1 コマンドに留め、処理は Action か task に書く
+
+公式 Action（`uses:` と `with:`）や build plugin、プロジェクトの task・CLI で書ける処理（条件分岐、リリース・アップロード、後処理のファイル削除など）を、`run:` の複数行の shell script で書かない。条件は step の `if:` に、手順は Action の input か task に置き、`run:` は 1 コマンドの実行に留める。
+
+```yaml
+# Bad: 分岐・複数コマンド・後処理を run: に並べている
+- run: |
+    if [[ -n "$TOKEN" ]]; then
+      npx some-cli upload dist --token "$TOKEN"
+    fi
+    find dist -name '*.map' -delete
+
+# Good: 条件は if:、アップロードは公式 Action、後処理は build の設定か task に置く
+- if: env.TOKEN != ''
+  uses: some-org/upload-action@v2
+  with:
+    path: dist
+    token: ${{ env.TOKEN }}
+```
+
+なぜ: workflow の shell script は手元で動かせず、step が何をするかを読み取りにくい。宣言的に書けば step の意図が Action の名前と input で読め、処理は Action や task の側で検証・再利用できる。
