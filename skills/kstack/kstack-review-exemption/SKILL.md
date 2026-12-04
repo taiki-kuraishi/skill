@@ -12,13 +12,13 @@ disable-model-invocation: true
 
 次をすべて満たすフェーズだけ省く。満たすかどうかは下の「条件を subagent に判定させる」で判定させる。
 
-1. **変更が kstack SKILL か playbook で決まっている** — 変更したファイルごとに、3 つの review の `kstack-skill-review` でコメント以外の書き方を定める SKILL が「適用」になっているか、`kstack-playbooks` の playbook か repo の playbook（`.agents/playbooks/`）の手順で決まった変更である。playbook で決まった変更とは、使った playbook の commit・push より前の手順をすべて終え、各手順の完了条件を満たした変更をいう。`kstack-code-comment` はどのファイルにも適用されるので、それだけのファイル（kstack SKILL の無い言語・設定・manifest など）で playbook の手順にも無いものが 1 つでもあれば外れる
+1. **変更が kstack SKILL か playbook で決まっている** — 変更したファイルごとに、3 つの review の `kstack-skill-review` で常時確認する横断規約（`kstack-code-comment`・`kstack-declarative`）以外の SKILL が「適用」になっているか、`kstack-playbooks` の playbook か repo の playbook（`.agents/playbooks/`）の手順で決まった変更である。playbook で決まった変更とは、使った playbook の commit・push より前の手順をすべて終え、各手順の完了条件を満たした変更をいう。横断規約はどのファイルにも適用されるので、それしか適用されないファイル（kstack SKILL の無い言語・設定・manifest など）で playbook の手順にも無いものが 1 つでもあれば外れる
 2. **今回の変更への 3 つの review の指摘がすべて解消** — 3 つの review が今回の変更に出した違反・要確認・ドリフト・指摘をすべて直し、直さなかった指摘・SKILL 同士の食い違いが残っていない。「既存」に分けられた、今回の変更と無関係な既存の指摘は数えない。直して挙動が変わり得るなら、検証を subagent に出し直して通っている
 3. **判断が要る変更が無い** — 合意した目的・対象の範囲内で、mode の「既存パターンから外れる実装」に当たる変更と、user にしか決められない未決事項が無い。依頼にも使った playbook の手順にも無い文書（README.md・AGENTS.md・docs/）の変更も判断が要る変更に数え、`kstack-readme`・`kstack-agents-md` が「適用」でも外れる
 4. **UI が変わらない** — 見た目・操作が変わるフェーズは外れる。kstack SKILL はコードの書き方を決めるだけで、画面がどう見えるかは決めない
 
 ```text
-Bad: kstack-typescript の対象の .ts と、kstack-code-comment しか適用されず playbook の手順にも無い k8s の manifest を変えたフェーズで、user review を省く
+Bad: kstack-typescript の対象の .ts と、横断規約しか適用されず playbook の手順にも無い k8s の manifest を変えたフェーズで、user review を省く
 Good: .ts だけを変え、skill-review が kstack-typescript・kstack-testing を「適用」とし、指摘をすべて直したフェーズだけ省く
 ```
 

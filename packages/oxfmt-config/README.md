@@ -127,6 +127,10 @@ oxfmt で表せる規約は無い。コメントを整形するだけで、説�
 | 理由の形をした what も書かない                                                                                           | 表せない。oxfmt はコメントの意味を判断しない         |
 | 兄弟ファイルの複製元のコメントを引き継がず、成り立つ why だけを足し戻す                                                  | 表せない。oxfmt はコメントを足し引きしない           |
 
+### kstack-declarative
+
+設定は作らない。規約の一覧は `@taiki-kuraishi/oxlint-config` の README の kstack-declarative の節と同じ。構成の組み立て方・使う仕組み・差し替えの置き場所の規約で、整形の選択肢に無い。
+
 ### kstack-better-result
 
 oxfmt で表せる規約は無い。
