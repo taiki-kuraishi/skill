@@ -1,6 +1,6 @@
 ---
 name: kstack-kb-gdscript
-description: "Godot 4 の GDScript（.gd）と GdUnit4 のテストを書く・修正する・レビューするときの規約。class・signal・const・公開 var・すべての関数に日本語の `##` doc comment を書くこと、変数・引数・戻り値・ループ変数の型アノテーションを明示し `:=` の推論を使わないこと、project.godot の GDScript warning（untyped_declaration・inferred_declaration・unsafe_*）を error にして型チェックを強制すること、複数の段を持つ関数を step 番号付きの doc と `# stepN` コメントで書くこと、GdUnit4 のテスト関数の上にテスト内容を日本語で書くことを扱う。Godot のノード script・autoload・Resource の作成、project.godot の編集、テスト追加、レビュー指摘への対応でも発火させる。"
+description: "Godot 4 の GDScript（.gd）と GdUnit4 のテストを書く・修正する・レビューするときの規約。class・signal・const・公開 var・すべての関数に日本語の `##` doc comment を書くこと、project.godot の GDScript warning（untyped_declaration・inferred_declaration・unsafe_*）を error にして型アノテーションの明示と型チェックを強制すること、複数の段を持つ関数を step 番号付きの doc と `# stepN` コメントで書くこと、GdUnit4 のテスト関数の上にテスト内容を日本語で書くことを扱う。Godot のノード script・autoload・Resource の作成、project.godot の編集、テスト追加、レビュー指摘への対応でも発火させる。"
 disable-model-invocation: true
 ---
 
@@ -28,22 +28,6 @@ func click() -> int:
 ```
 
 なぜ: `##` はエディタのヘルプとホバーに出る Godot の doc comment で、呼び出し側が実装を開かずに契約を読める。「これは何？」とレビューで聞かれる宣言は、doc が無いことの表れ。
-
-## 型アノテーションを明示し、`:=` で推論させない
-
-変数・引数・戻り値・ループ変数に型を書く。右辺から明らかでも `:=` を使わない。
-
-```gdscript
-# Bad
-var json := JSON.new()
-for item in items:
-
-# Good
-var json: JSON = JSON.new()
-for item: Item in items:
-```
-
-なぜ: 型が書かれていれば宣言だけで読め、静的型の解析で誤りがエディタ上で見つかる。`:=` は右辺を変えると黙って型が変わる。
 
 ## 型チェックは project.godot の warning を error にして強制する
 
