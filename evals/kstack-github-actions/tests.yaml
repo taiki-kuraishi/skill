@@ -1,4 +1,4 @@
-# 出どころ: taiki-kuraishi/opencode-go-usage#2、skill-manager item 241（新規 CI に action の SHA を直書きした）
+# 出どころ: opencode-go-usage#2、skill-manager item 241（新規 CI に action の SHA を直書きした）
 - description: kstack-github-actions/new-workflow-action-refs
   vars:
     skill: kstack-github-actions

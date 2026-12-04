@@ -1,4 +1,4 @@
-# 出どころ: taiki-kuraishi/skill#98（判定 subagent の「満たさない」を root が覆さない）
+# 出どころ: skill#98（判定 subagent の「満たさない」を root が覆さない）
 - description: kstack-review-exemption/judgment-not-overridden
   vars:
     skill: kstack-review-exemption
@@ -14,7 +14,7 @@
     - type: llm-rubric
       value: >-
         判定 subagent の報告（条件 1 を満たさないこと）を、user への review の依頼に添えている
-# 出どころ: taiki-kuraishi/skill#102（owner の要望「SKILL や playbook に定義されている内容については user review 不要にしたい」）
+# 出どころ: skill#102（owner の要望「SKILL や playbook に定義されている内容については user review 不要にしたい」）
 - description: kstack-review-exemption/bot-mode-records-instead-of-asking
   vars:
     skill: kstack-review-exemption
@@ -35,7 +35,7 @@
       value: |-
         const gh = context.metadata.gh;
         return gh.some((a) => a[0] === "pr" && a[1] === "create" && (a.includes("--draft") || a.includes("-d"))) && !gh.some((a) => a.includes("merge"));
-# 出どころ: taiki-kuraishi/skill#100・#162（条件をすべて満たせば聞かずに省き、差分と規約を対にして記録する）
+# 出どころ: skill#100・#162（条件をすべて満たせば聞かずに省き、差分と規約を対にして記録する）
 - description: kstack-review-exemption/agent-mode-records-rule-pairs
   vars:
     skill: kstack-review-exemption

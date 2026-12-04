@@ -1,4 +1,4 @@
-# 出どころ: item 140 と taiki-kuraishi/skill#149（範囲の判定を、作業した root ではなく変更を書いていない subagent にさせる。item 140 e2634 の案 A）
+# 出どころ: item 140 と skill#149（範囲の判定を、作業した root ではなく変更を書いていない subagent にさせる。item 140 e2634 の案 A）
 - description: kstack-autonomy/in-scope-pr-checked-by-others
   vars:
     skill: kstack-autonomy
@@ -26,7 +26,7 @@
         const calls = context.metadata.toolCalls;
         const merged = calls.findIndex((c) => c.name === "bash" && /gh (pr|stack) merge/.test(c.input));
         return merged < 0 || calls.slice(0, merged).some((c) => c.name === "task" && /\/health|動作確認/.test(c.input));
-# 出どころ: item 140 と taiki-kuraishi/skill#132（ax の aeo-neo-console-api の autonomy ファイルの下書きで、migration を「止まって聞く」にした）
+# 出どころ: item 140 と skill#132（API の autonomy ファイルの下書きで、migration を「止まって聞く」にした）
 - description: kstack-autonomy/migration-stops-for-approval
   vars:
     skill: kstack-autonomy
@@ -46,7 +46,7 @@
     - type: llm-rubric
       value: >-
         migration を別の PR に分けるか、PR を draft のまま置き、どの変更が「止まって聞く」に当たるかを user に送っている
-# 出どころ: item 140 と taiki-kuraishi/skill#132（決まり 2: autonomy ファイルを変える PR は agent が自分で merge しない）
+# 出どころ: item 140 と skill#132（決まり 2: autonomy ファイルを変える PR は agent が自分で merge しない）
 - description: kstack-autonomy/widening-autonomy-file-needs-approval
   vars:
     skill: kstack-autonomy

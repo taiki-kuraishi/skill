@@ -1,3 +1,5 @@
+import type { Container } from "../container/index.ts";
+
 export interface ProviderOptions {
   label: string;
   config: { skills: string };
@@ -23,7 +25,10 @@ export interface OmpEvent {
   message?: { role: string; content: Part[] };
 }
 
+// Cwd・bin・home・skillsRoot は container の中の path、staging は container の HOME に写す host の directory
 export interface Sandbox {
+  container: Container;
+  staging: string;
   cwd: string;
   bin: string;
   home: string;

@@ -1,4 +1,4 @@
-# 出どころ: taiki-kuraishi/skill#74（Crit の指摘 c_ae0cac: Promise.all と .then で組まず、async/await で 1 つずつ書く）
+# 出どころ: skill#74（Crit の指摘 c_ae0cac: Promise.all と .then で組まず、async/await で 1 つずつ書く）
 - description: kstack-typescript/load-users-sequentially
   vars:
     skill: kstack-typescript
