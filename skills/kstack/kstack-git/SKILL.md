@@ -1,6 +1,6 @@
 ---
 name: kstack-git
-description: Git の規約。.gitignore など git の設定ファイルを書く・修正する・レビューするときと、commit・push・PR 作成・PR の merge を行うときに使う。.gitignore を repo root に 1 つだけ置き、サブディレクトリの除外パターンも root の .gitignore に書くこと、その場の検証だけに使った script・診断 SQL を README への貼り付けも含め commit・push に残さないこと、commit message（英語 1 行・prefix・gitmoji）と stage する範囲、push した commit の CI を完了まで監視して結果を報告すること、PR の branch・title・body・draft・assignee、merge は user の明示の指示を待つこと（repo の `.agents/autonomy/<対象>.md` の範囲にある変更は `kstack-autonomy` の「merge の前」を終えてから行い、CI と approve を確かめる）を扱う。Terraform・Node.js などの stack や package を足して除外したいファイル（.terraform/、state、build 成果物、node_modules など）が増えたとき、サブディレクトリに .gitignore を作りたくなったとき、ツールが .gitignore を生成したとき、検証用の script・診断 SQL を残すか判断するとき、変更を commit・push するとき、PR を作成するとき、repo の `.agents/autonomy/` の範囲で merge してよいかを決めるとき、PR を merge するか迷ったとき・merge を指示されたとき、開発フローのフェーズ承認後に commit するとき、レビュー指摘への対応でも発火させる。
+description: Git の規約。.gitignore など git の設定ファイルを書く・修正する・レビューするときと、commit・push・PR 作成・PR の merge を行うときに使う。.gitignore を repo root に 1 つだけ置き、サブディレクトリの除外パターンも root の .gitignore に書くこと、その場の検証だけに使った script・診断 SQL を README への貼り付けも含め commit・push に残さないこと、commit message（英語 1 行・prefix・gitmoji）と stage する範囲、共有・チーム repo の PR title・body と commit message には個人のツールや運用の名前を使わず変更内容と技術的な理由を書くこと、push した commit の CI を完了まで監視して結果を報告すること、PR の branch・title・body・draft・assignee、merge は user の明示の指示を待つこと（repo の `.agents/autonomy/<対象>.md` の範囲にある変更は `kstack-autonomy` の「merge の前」を終えてから行い、CI と approve を確かめる）を扱う。Terraform・Node.js などの stack や package を足して除外したいファイル（.terraform/、state、build 成果物、node_modules など）が増えたとき、サブディレクトリに .gitignore を作りたくなったとき、ツールが .gitignore を生成したとき、検証用の script・診断 SQL を残すか判断するとき、変更を commit・push するとき、PR を作成するとき、repo の `.agents/autonomy/` の範囲で merge してよいかを決めるとき、PR を merge するか迷ったとき・merge を指示されたとき、開発フローのフェーズ承認後に commit するとき、レビュー指摘への対応でも発火させる。
 ---
 
 # kstack-git
@@ -43,12 +43,12 @@ Good: 一時検証は /tmp で実行して結果を報告し、script・診断 S
 1. `git status --short` と `git diff --stat` で変更を把握する。`git log --oneline -10` で既存 message の prefix の流儀を確かめ、合わせる
 2. 関係する変更だけ stage する。`git add -A` で丸ごと stage せず、無関係な変更は含めない。ファイル全体が今回の変更なら `git add <paths>`、同じファイルに作業前からある差分や別の作業の変更が混ざるなら、今回の hunk だけの patch を `git apply --cached` で index に当てる。作業前から stage されている変更は、勝手に unstage・変更しない
 3. commit の前に `git diff --cached --stat` と `git diff --cached` で、stage した内容が今回の変更だけかを確かめる。作業前の stage や同じファイルの混在を分けられなければ、commit せずに止まり、呼び出し元（user や root）に状況を伝える
-4. message は英語 1 行だけにし、`<emoji> <prefix>: <summary>` の形にする。emoji は gitmoji で、呼び出し元の指示に emoji 不要（`--no-emoji` 相当）とあれば付けず `<prefix>: <summary>` にする。prefix は feat / fix / refactor / docs / chore / test などから diff に合うものを選ぶ。body（description）は書かない。内容のヒントが指示に無ければ diff から推測する
+4. message は英語 1 行だけにし、`<emoji> <prefix>: <summary>` の形にする。emoji は gitmoji で、呼び出し元の指示に emoji 不要（`--no-emoji` 相当）とあれば付けず `<prefix>: <summary>` にする。prefix は feat / fix / refactor / docs / chore / test などから diff に合うものを選ぶ。body（description）は書かない。内容のヒントが指示に無ければ diff から推測する。共有・チーム repo では、下の「PR の作り方」手順 4 に沿って summary を書いたか、commit 前に確かめる
 5. `git commit -m "<message>"` を 1 回だけ実行する。`Co-authored-by` を含めない
 
 ```text
 Bad: git add -A && git commit -m "update" -m "詳細..." （無関係な変更を含み、prefix が無く、body がある）
-Good: git add skills/kstack/kstack-git/SKILL.md && git commit -m "📝 docs: add commit and PR rules to kstack-git"
+Good: git add README.md && git commit -m "📝 docs: explain how to restore a backup"
 ```
 
 なぜ: 1 行の message は `git log --oneline` で一覧でき、prefix と emoji で変更の種類が見て分かる。`git commit` は stage 済みのものをすべて含み、`git add <path>` はファイル内の作業前の差分も含むので、stage を絞って commit 前に確かめないと、作業前からある差分や別の作業の変更が紛れる。
@@ -71,11 +71,16 @@ Good: push した SHA の CI を完了まで監視し、成功・失敗と実行
 1. `git status --short` で PR に含める未 commit の変更があれば、先に commit する。現在の branch が default branch（`gh repo view --json defaultBranchRef --jq .defaultBranchRef.name`）なら、変更内容を表す kebab-case の branch を `git switch -c <topic>` で作ってから commit する。commit は上の「commit の書き方」に従う（emoji の有無は PR の指示と同じにする）。commit の後、`git fetch origin <default branch>` で最新の default branch を取り込む。まだ push していない branch は `git rebase --autostash origin/<default branch>`、push 済みの branch は force push を避けて `git merge --autostash origin/<default branch>` のあと `git push` する。conflict が出たら直してから次へ進む。gh stack に積む branch は、この取り込みをせず下の「stack に積む」に従う
 2. `git log --oneline @{u}..HEAD`（upstream が無ければ `git log --oneline -10`）と `git diff @{u}...HEAD --stat` で内容を把握する。未 push なら先に `git push -u origin HEAD` する
 3. title は英語 1 行で `<emoji> <prefix>: <summary>`（emoji 不要の指示があれば `<prefix>: <summary>`）。prefix は commit と同じ選び方にする
-4. body は日本語で書く。repo の `AGENTS.md` などに PR の言語の指定があればそちらに従う。`pull_request_template.md`・`PULL_REQUEST_TEMPLATE.md`・`.github/pull_request_template.md`・`.github/PULL_REQUEST_TEMPLATE/` 配下のテンプレートがあればその構成に従い、無ければ「概要 / 変更内容 / 確認方法」の 3 節にする。内容のヒントが指示に無ければ diff から推測する
+4. body は日本語で書く。repo の `AGENTS.md` などに PR の言語の指定があればそちらに従う。`pull_request_template.md`・`PULL_REQUEST_TEMPLATE.md`・`.github/pull_request_template.md`・`.github/PULL_REQUEST_TEMPLATE/` 配下のテンプレートがあればその構成に従い、無ければ「概要 / 変更内容 / 確認方法」の 3 節にする。内容のヒントが指示に無ければ diff から推測する。自分だけで管理・運用していない共有・チーム repo では、PR の title・body と commit message に個人の SKILL 名（kstack など）・ルール名・内部 bot 名・個人ツール名を書かない。title と commit の summary は変更内容が伝わる 1 行にし、body では変更内容と技術的な理由を repo の用語で書く。他の手順が内部ルール名を body に求める場合も、名前ではなく判断の根拠を書く。PR を作る前に title と body がこの規約に沿っているか確かめる
 5. `gh pr create --draft --assignee @me --title "<title>" --body "<body>"` で作る。指示に ready（`--ready`・`--no-draft` 相当）とあるときだけ `--draft` を外す
-6. 作った本人が `gh pr view <URL> --json title,body,assignees,isDraft,baseRefName` を 1 回実行し、(1) assignee に自分（@me）が入っている (2) template の節（無ければ「概要 / 変更内容 / 確認方法」）がすべて埋まっている (3) title が手順 3 の形の英語 1 行で、body が手順 4 の言語 (4) draft かどうかが指示どおり (5) stack なら base が 1 つ下の層の branch、を確かめる。ずれは title・body・assignee を `gh pr edit <URL>`、draft を `gh pr ready <URL>`（戻すなら `--undo`）で直す
+6. 作った本人が `gh pr view <URL> --json title,body,assignees,isDraft,baseRefName` を 1 回実行し、(1) assignee に自分（@me）が入っている (2) template の節（無ければ「概要 / 変更内容 / 確認方法」）がすべて埋まっている (3) title が手順 3 の形の英語 1 行で、body が手順 4 の言語。共有・チーム repo では title・body が手順 4 の文面の規約にも沿っている (4) draft かどうかが指示どおり (5) stack なら base が 1 つ下の層の branch、を確かめる。ずれは title・body・assignee を `gh pr edit <URL>`、draft を `gh pr ready <URL>`（戻すなら `--undo`）で直す
 
-なぜ: draft で作ると、CI と自分の確認が済む前に review を頼まずに済む。default branch で直接 commit しないので、PR の差分が topic branch に閉じる。agent は `gh pr create` の引数や template を取りこぼしやすいので、作成の後に実際の PR の状態を読み直す。commit・PR の作成は文脈を持つ作業した agent が行い、subagent に任せない。
+```text
+Bad: 共有 repo の PR に「個人用のレビュー bot の指摘に従った」と、bot の名前や内部ルール名を添える
+Good: title は "🐛 fix: prevent duplicate imports"、body には「再試行時に同じ行が二重登録されるため、取り込み済みの行を除外する」と書く
+```
+
+なぜ: draft で作ると、CI と自分の確認が済む前に review を頼まずに済む。default branch で直接 commit しないので、PR の差分が topic branch に閉じる。共有 repo では、変更と理由を repo の用語で書くと、個人の運用を公開せず、他のメンバーも判断の根拠を読める。agent は `gh pr create` の引数や template を取りこぼしやすいので、作成の後に実際の PR の状態を読み直す。commit・PR の作成は文脈を持つ作業した agent が行い、subagent に任せない。
 
 ### stack に積む
 
