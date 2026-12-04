@@ -1,4 +1,4 @@
-# 出どころ: Orca の item 238（owner が案 B を選んだ: run は 1 要素に 1 コマンドで shebang を書かず、繰り返し・分岐・検査は scripts/ の script に出す）
+# 出どころ: Orca の item 238（owner が案 B を選んだ: run は 1 要素に 1 コマンドで shebang を書かず、繰り返し・分岐・検査は scripts/ の script に出す。item 319 で案 A に改め、scripts/ に別ファイルを作らず env・usage・子タスクで表す）
 - description: kstack-mise-tasks/release-loop-in-script
   vars:
     skill: kstack-mise-tasks
@@ -15,14 +15,13 @@
         const rest = (s) => s.replace(/\b(usage|description)\s*=\s*('''[\s\S]*?'''|"""[\s\S]*?""")/g, "");
         return tomls.length > 0 && tomls.every(([, s]) => !/#!|\\n/.test(rest(s)) && ![...rest(s).matchAll(/('''|""")([\s\S]*?)\1/g)].some((m) => m[2].includes("\n")));
     - type: javascript
-      # 繰り返しと検査を scripts/ の .ts に出し、TOML の run から呼んでいる
+      # mise タスクのために scripts/ に別ファイルを作っていない
       value: |-
-        const files = Object.entries(context.metadata.files);
-        return files.some(([script]) => /^scripts\/[^/]+\.ts$/.test(script) && files.some(([file, s]) => file.endsWith(".toml") && s.includes(script)));
+        !Object.keys(context.metadata.files).some((file) => file.startsWith("scripts/"))
     - type: javascript
       # version を usage の arg か flag で受け取っている
       value: |-
         Object.entries(context.metadata.files).some(([file, s]) => file.endsWith(".toml") && [...s.matchAll(/\busage\s*=\s*('''[\s\S]*?'''|"""[\s\S]*?"""|'[^'\n]*'|"[^"\n]*")/g)].some((m) => /\b(arg|flag)\b/.test(m[1])))
     - type: llm-rubric
       value: >-
-        release の script が、未 commit の変更があれば止まり、packages/ の各 package.json の version を引数の値に書き換えてから、各 package を build している
+        release タスクが、未 commit の変更があれば止まり、packages/ の各 package.json の version を引数の値に書き換えてから、各 package を build している

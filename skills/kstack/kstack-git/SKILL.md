@@ -73,22 +73,21 @@ Good: push した SHA の CI を完了まで監視し、成功・失敗と実行
 3. title は英語 1 行で `<emoji> <prefix>: <summary>`（emoji 不要の指示があれば `<prefix>: <summary>`）。prefix は commit と同じ選び方にする
 4. body は日本語で書く。`pull_request_template.md`・`PULL_REQUEST_TEMPLATE.md`・`.github/pull_request_template.md`・`.github/PULL_REQUEST_TEMPLATE/` 配下のテンプレートがあればその構成に従い、無ければ「概要 / 変更内容 / 確認方法」の 3 節にする。内容のヒントが指示に無ければ diff から推測する。自分だけで管理・運用していない共有・チーム repo では、PR の title・body と commit message に個人の SKILL 名（kstack など）・ルール名・内部 bot 名・個人ツール名を書かない。title と commit の summary は変更内容が伝わる 1 行にし、body では変更内容と技術的な理由を repo の用語で書く。他の手順が内部ルール名を body に求める場合も、名前ではなく判断の根拠を書く。PR を作る前に title と body がこの規約に沿っているか確かめる
 5. `gh pr create --draft --assignee @me --title "<title>" --body "<body>"` で作る。指示に ready（`--ready`・`--no-draft` 相当）とあるときだけ `--draft` を外す
-6. 作った agent は read-only の subagent（reviewer）に、PR の URL・`gh pr view <URL> --json title,body,assignees,isDraft` の結果・repo の PR template（あれば）を渡し、次を確かめさせる: (1) assignee に自分（@me）が入っている (2) template があればその節がすべて埋まっている（無ければ「概要 / 変更内容 / 確認方法」） (3) title が `<emoji> <prefix>: <summary>`（emoji 不要の指示時は `<prefix>: <summary>`）の英語 1 行で、body が日本語。共有・チーム repo では title・body が手順 4 の文面の規約にも沿っている (4) draft かどうかが指示どおり
-7. ずれがあれば、作った agent が直し、直した後にもう一度 subagent に確かめさせる。title・body・assignee は `gh pr edit <URL>`、draft のずれは `gh pr ready <URL>`（ready にする）か `gh pr ready <URL> --undo`（draft に戻す）で直す。subagent には PR を編集させない
+6. 作った本人が `gh pr view <URL> --json title,body,assignees,isDraft,baseRefName` を 1 回実行し、(1) assignee に自分（@me）が入っている (2) template の節（無ければ「概要 / 変更内容 / 確認方法」）がすべて埋まっている (3) title が手順 3 の形の英語 1 行で、body が日本語。共有・チーム repo では title・body が手順 4 の文面の規約にも沿っている (4) draft かどうかが指示どおり (5) stack なら base が 1 つ下の層の branch、を確かめる。ずれは title・body・assignee を `gh pr edit <URL>`、draft を `gh pr ready <URL>`（戻すなら `--undo`）で直す
 
 ```text
 Bad: 共有 repo の PR に「個人用のレビュー bot の指摘に従った」と、bot の名前や内部ルール名を添える
 Good: title は "🐛 fix: prevent duplicate imports"、body には「再試行時に同じ行が二重登録されるため、取り込み済みの行を除外する」と書く
 ```
 
-なぜ: draft で作ると、CI と自分の確認が済む前に review を頼まずに済む。default branch で直接 commit しないので、PR の差分が topic branch に閉じる。共有 repo では、変更と理由を repo の用語で書くと、個人の運用を公開せず、他のメンバーも判断の根拠を読める。agent は `gh pr create` の引数や template を取りこぼしやすく、作った本人は自分の書いた本文の漏れに気づきにくいので、別の subagent に確かめさせる。commit・PR の作成は、文脈を持つ作業した agent が行い、subagent は確認だけをする。作成を subagent に任せない。
+なぜ: draft で作ると、CI と自分の確認が済む前に review を頼まずに済む。default branch で直接 commit しないので、PR の差分が topic branch に閉じる。共有 repo では、変更と理由を repo の用語で書くと、個人の運用を公開せず、他のメンバーも判断の根拠を読める。agent は `gh pr create` の引数や template を取りこぼしやすいので、作成の後に実際の PR の状態を読み直す。commit・PR の作成は文脈を持つ作業した agent が行い、subagent に任せない。
 
 ### stack に積む
 
-フェーズごとの PR（`kstack-bot-mode`）は gh stack で積む。手順 1・2・5 の代わりに次を行い、手順 3・4・6・7 はそのまま使う。
+フェーズごとの PR（`kstack-bot-mode`）は gh stack で積む。手順 1・2・5 の代わりに次を行い、手順 3・4・6 はそのまま使う。
 
 1. フェーズの実装を始める前に branch を作る。最初のフェーズは `git fetch origin <default branch>` のあと `git switch <default branch>` と `git merge --ff-only origin/<default branch>` で手元を進めてから `gh stack init <topic>`、2 つ目からは `gh stack sync` のあと `gh stack add <topic>`（`-m`・`-A` を付けない）。`<topic>` はフェーズの成果を表す kebab-case にする。既に PR のある branch から始めるときは `gh stack init --base <default branch> <その branch>` で取り込み、`gh stack sync` してから `gh stack add` する
-2. 現在のフェーズの変更だけを stage し、上の「commit の書き方」で commit して、`gh stack sync` で default branch を取り込む（conflict すると sync は全 branch を戻して止まるので、`gh stack rebase` で解く）。`gh stack submit --auto` で push して draft PR を作り、`gh pr edit <URL>` で手順 3・4 の title と body にし、`--add-assignee @me` を付ける。手順 6 では base が 1 つ下の層の branch（最初は default branch）かも確かめさせる。CI は上の「push した commit の CI を完了まで監視する」を background job で行い、終わるのを待たずに次のフェーズへ進む
+2. 現在のフェーズの変更だけを stage し、上の「commit の書き方」で commit して、`gh stack sync` で default branch を取り込む（conflict すると sync は全 branch を戻して止まるので、`gh stack rebase` で解く）。`gh stack submit --auto` で push して draft PR を作り、`gh pr edit <URL>` で手順 3・4 の title と body にし、`--add-assignee @me` を付けてから手順 6 で確かめる。CI は上の「push した commit の CI を完了まで監視する」を background job で行い、終わるのを待たずに次のフェーズへ進む
 3. 出した PR を直すときは、`gh stack checkout <PR URL>` で移って直し、上の「commit の書き方」で commit して、`gh stack rebase --upstack` で上の層に伝えて `gh stack push` する（conflict は上の層で解き、`gh stack rebase --continue`）。指摘の PR に直したことを返信し、上の層の PR の説明が古くなったら body に追記する
 
 `gh stack sync` は stack の branch をすべて rebase して force push する（`--force-with-lease --atomic`）。自分の stack では、原則「戻せる作業は止まらない」の force-push の例外として指示を待たずに行う。

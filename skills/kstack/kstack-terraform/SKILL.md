@@ -1,6 +1,6 @@
 ---
 name: kstack-terraform
-description: Terraform（.tf ファイル、HCL）と tflint 設定（.tflint.hcl、tflint-ruleset-opa の Rego ポリシー）を書く・修正する・レビューするときの規約。リテラル値に名前を付けるときは locals ではなく default 付きの variable にすること、環境ごとの差分は呼び出し側で確定した値を module の引数にし、条件式や if による構成の切り替えをしないこと、resource を S3・KMS・IAM のようにサービス名の module にまとめて root に resource を残さないこと、root module（state の単位）の分け方とディレクトリ名を agent が決めずに user と相談すること、provider ブロックを provider.tf に置き versions.tf を terraform ブロックだけにすること、root に output を書かず module の output を呼び出し側で参照するものだけにすること、module 内を bucket などの主リソースごとのファイルに分けること、同じ種類の resource が増えても衝突しない名前を付けること、固定の一覧から resource を作るときに for_each や count を使わず 1 つずつ resource ブロックで定義すること、Secret Manager などの secret 名に tf-var のような使う側の prefix を入れないこと、属性参照による依存には depends_on を重ねず参照で表せない実行順序だけ理由コメント付きで指定すること、tflint に provider 公式の ruleset plugin を version・source 付きで入れ deep_check を有効にすることを扱う。AWS・GCP・Cloudflare などのインフラや root module（stack）の追加、module 化やファイル分割のリファクタリング、lint 設定、レビュー指摘への対応でも発火させる。
+description: Terraform（.tf ファイル、HCL）と tflint 設定（.tflint.hcl、tflint-ruleset-opa の Rego ポリシー）を書く・修正する・レビューするときの規約。リテラル値に名前を付けるときは locals ではなく default 付きの variable にすること、環境ごとの差分は呼び出し側で確定した値を module の引数にし、条件式や if による構成の切り替えをしないこと、resource を S3・KMS・IAM のようにサービス名の module にまとめて root に resource を残さないこと、root module（state の単位）の分け方とディレクトリ名を agent が決めずに user と相談すること、provider ブロックを provider.tf に置き versions.tf を terraform ブロックだけにすること、root に output を書かず module の output を呼び出し側で参照するものだけにすること、module 内を bucket などの主リソースごとのファイルに分けること、同じ種類の resource が増えても衝突しない名前を付けること、固定の resource・data・属性の要素を for_each・count・for 式で展開せず個別に書くこと、Secret Manager などの secret 名に tf-var のような使う側の prefix を入れないこと、属性参照による依存には depends_on を重ねず参照で表せない実行順序だけ理由コメント付きで指定すること、tflint に provider 公式の ruleset plugin を version・source 付きで入れ deep_check を有効にすることを扱う。AWS・GCP・Cloudflare などのインフラや root module（stack）の追加、module 化やファイル分割のリファクタリング、lint 設定、レビュー指摘への対応でも発火させる。
 ---
 
 # kstack-terraform
@@ -234,9 +234,9 @@ resource "aws_s3_bucket" "cloudtrail_logs" {
 
 1 つしか存在し得ない resource（AWS Organizations の organization など）は `this` でよい。
 
-## 固定の一覧から resource を作るときは for_each・count を使わず 1 つずつ定義する
+## 固定の一覧は for_each・count・for 式を使わず 1 つずつ書く
 
-作る resource が書く時点で決まっているなら、名前の一覧を variable や locals に置いて `for_each`・`count` で展開せず、1 つずつ resource ブロックを書く。
+対象がコードを書く時点で決まっているなら、`for_each`・`count` で展開せず、`resource`・`data` ブロックを 1 つずつ書く。属性に渡すリストや map も、`for` 式で一覧を絞り込んだり変換したりせず、必要な値や参照をそのまま並べる。参照先を検索する場合は、対象ごとに `data` を宣言する。
 
 ```hcl
 # Bad: 名前の一覧を変数に置き、for_each で展開する
@@ -259,7 +259,29 @@ resource "aws_secretsmanager_secret" "database_password" {
 }
 ```
 
-なぜ: Terraform は宣言的なコードなのに、`for_each` で展開すると何が作られるかがコードから読めなくなり、宣言的でなくなる。1 つずつ書けば plan・grep・参照（`aws_secretsmanager_secret.oauth_client_secret`）で個体を直接追え、一覧の変数も要らない。
+```hcl
+# Bad: 対象の role が決まっているのに、一覧を取得してから絞り込む
+data "aws_iam_roles" "all" {}
+
+locals {
+  role_arns = [for arn in data.aws_iam_roles.all.arns : arn if endswith(arn, "/app-reader") || endswith(arn, "/app-writer")]
+}
+
+# Good: 必要な role だけ個別に取得し、属性に渡す値を列挙する
+data "aws_iam_role" "reader" {
+  name = "app-reader"
+}
+
+data "aws_iam_role" "writer" {
+  name = "app-writer"
+}
+
+locals {
+  role_arns = [data.aws_iam_role.reader.arn, data.aws_iam_role.writer.arn]
+}
+```
+
+なぜ: 1 つずつ書けば、展開や絞り込みを頭の中で再現せずに、何を作り、どの値を渡すかを読める。resource や data の個体もブロック名で直接追える。
 
 ## secret の名前に使う側の都合を入れない
 
