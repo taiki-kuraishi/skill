@@ -1,16 +1,33 @@
-import { spawn } from "node:child_process";
 import { cp, mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
-import { homedir, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import path from "node:path";
-import { gitEnv, isolation, model, tools } from "./constants.ts";
+import { Container, home } from "../container/index.ts";
+import { isolation, judgeModel, model, modelsYml, tools } from "./constants.ts";
 import type { OmpEvent, Part, ProviderOptions, Sandbox, TestVars } from "./types.ts";
 
 export class OmpProvider {
   public options: ProviderOptions;
+  private readonly bifrost: { url: string; virtualKey: string };
+  private readonly run: string;
 
-  /** Promptfoo の provider の config（版の skills/kstack の場所）を受け取る */
+  /** Promptfoo の provider の config（版の skills/kstack の場所）と、run.ts が env で渡す Bifrost・run の id を受け取る */
   public constructor(options: ProviderOptions) {
+    if (!process.env.BIFROST_BASE_URL || !process.env.BIFROST_VIRTUAL_KEY) {
+      throw new Error(
+        "BIFROST_BASE_URL と BIFROST_VIRTUAL_KEY が要る（mise run skill-bench が渡す）",
+      );
+    }
+
+    if (!process.env.SKILL_BENCH_RUN) {
+      throw new Error("SKILL_BENCH_RUN が要る（run.ts が渡す）");
+    }
     this.options = options;
+    this.bifrost = {
+      // Model proxy は /v1 と judge の /typesafe を送るので、Bifrost の root を渡す
+      url: process.env.BIFROST_BASE_URL.replace(/\/v1\/?$/u, ""),
+      virtualKey: process.env.BIFROST_VIRTUAL_KEY,
+    };
+    this.run = process.env.SKILL_BENCH_RUN;
   }
 
   /** Promptfoo の結果に出る provider の id */
@@ -18,62 +35,62 @@ export class OmpProvider {
     return `omp:${this.options.label}`;
   }
 
-  /** 1 run 分の作業ディレクトリと HOME を作り、omp に依頼を解かせて、出力と metadata を返す */
+  /** 1 run 分の container を起動し、HOME と作業ディレクトリを写して omp に依頼を解かせ、出力と metadata を返す */
   // oxlint-disable-next-line kstack/object-params -- promptfoo の provider の callApi の形に合わせる
   public async callApi(prompt: string, context: { vars: TestVars }) {
     // 作業ディレクトリは project らしい名前にし、測っていることが path から分からないようにする
     const project = path.basename(context.vars.files ?? "app");
-    const root = await mkdtemp(path.join(tmpdir(), `${project}-`));
-    // HOME を差し替え、入れてある SKILL ではなく測る版の写しだけを見せる
-    const home = path.join(root, "home");
+    // Container の中の path。HOME には測る版の SKILL の写しだけを置く
     const sandbox = {
-      cwd: path.join(root, project),
-      bin: path.join(root, "bin"),
+      container: new Container({
+        run: this.run,
+        bifrostUrl: this.bifrost.url,
+        bifrostVirtualKey: this.bifrost.virtualKey,
+      }),
+      // Container の HOME に写す中身を host で組み立てる。鍵は置かない
+      staging: await mkdtemp(path.join(tmpdir(), "kstack-skill-bench-")),
+      cwd: path.join(home, project),
+      bin: path.join(home, ".local/bin"),
       home,
       skillsRoot: path.join(home, ".agents/skills"),
     };
 
     try {
       await this.prepare({ sandbox, vars: context.vars });
+      await sandbox.container.start();
+      await sandbox.container.copyToHome(sandbox.staging);
       return await this.solve({ sandbox, prompt, vars: context.vars });
     } finally {
-      await rm(root, { recursive: true, force: true });
+      await rm(sandbox.staging, { recursive: true, force: true });
+      await sandbox.container.stop();
     }
   }
 
-  private run(args: { command: string; argv: string[]; cwd: string; env?: NodeJS.ProcessEnv }) {
-    const { promise, resolve } = Promise.withResolvers<{
-      code: number;
-      stdout: string;
-      stderr: string;
-    }>();
-    const child = spawn(args.command, args.argv, {
-      cwd: args.cwd,
-      env: args.env,
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-    const stdout: Buffer[] = [];
-    const stderr: Buffer[] = [];
-    child.stdout.on("data", (chunk: Buffer) => stdout.push(chunk));
-    child.stderr.on("data", (chunk: Buffer) => stderr.push(chunk));
-    child.on("close", (code) =>
-      resolve({
-        code: code ?? 1,
-        stdout: Buffer.concat(stdout).toString(),
-        stderr: Buffer.concat(stderr).toString(),
-      }),
-    );
-    return promise;
+  // Host の path（sandbox の path に対応する、container に写す前の場所）
+  private staged(args: { sandbox: Sandbox; path: string }) {
+    return path.join(args.sandbox.staging, path.relative(args.sandbox.home, args.path));
   }
 
   // 依頼だけの test は作業ディレクトリが git の repo でないので、失敗した git は空にする
-  private async git(args: { cwd: string; argv: string[] }) {
-    const result = await this.run({ command: "git", argv: args.argv, cwd: args.cwd });
+  private async git(args: { sandbox: Sandbox; argv: string[] }) {
+    const result = await args.sandbox.container.exec({
+      argv: ["git", ...args.argv],
+      cwd: args.sandbox.cwd,
+    });
 
     if (result.code !== 0) {
       return [];
     }
     return result.stdout.split("\n").filter(Boolean);
+  }
+
+  // 無いファイル（呼ばれなかった shim の記録、消されたファイル）は空にする
+  private async read(args: { sandbox: Sandbox; file: string }) {
+    const result = await args.sandbox.container.exec({
+      argv: ["cat", args.file],
+      cwd: args.sandbox.cwd,
+    });
+    return result.stdout;
   }
 
   // 空白・改行を含む引数（PR の body など）を後から 1 つずつ取り出せるよう、制御文字で区切って記録する。
@@ -95,8 +112,11 @@ esac
 `;
   }
 
-  private async shimCalls(file: string) {
-    const log = await readFile(file, "utf8").catch(() => "");
+  private async shimCalls(args: { sandbox: Sandbox; name: string }) {
+    const log = await this.read({
+      sandbox: args.sandbox,
+      file: path.join(args.sandbox.bin, `.${args.name}_history`),
+    });
     return log
       .split("\x1e")
       .filter(Boolean)
@@ -104,47 +124,39 @@ esac
   }
 
   private async prepare(args: { sandbox: Sandbox; vars: TestVars }) {
-    const agentDir = path.join(args.sandbox.home, ".omp/agent");
-    const keyDir = path.join(args.sandbox.home, ".config/bifrost");
-    await mkdir(args.sandbox.cwd, { recursive: true });
-    await mkdir(args.sandbox.bin);
+    const agentDir = this.staged({ sandbox: args.sandbox, path: path.join(home, ".omp/agent") });
+    const skillsRoot = this.staged({ sandbox: args.sandbox, path: args.sandbox.skillsRoot });
+    const bin = this.staged({ sandbox: args.sandbox, path: args.sandbox.bin });
+    const cwd = this.staged({ sandbox: args.sandbox, path: args.sandbox.cwd });
+    await mkdir(cwd, { recursive: true });
+    await mkdir(bin, { recursive: true });
     await mkdir(agentDir, { recursive: true });
-    await mkdir(keyDir, { recursive: true });
-    await cp(path.join(homedir(), ".omp/agent/models.yml"), path.join(agentDir, "models.yml"));
-    await cp(path.join(homedir(), ".config/bifrost/virtual-key"), path.join(keyDir, "virtual-key"));
-    // Subagent も同じ model で走らせ、自動学習が run の途中で managed skill を書き足さないようにする
+    await writeFile(path.join(agentDir, "models.yml"), modelsYml);
+    // Subagent も同じ model で走らせ、自動学習が run の途中で managed skill を書き足さないようにする。
+    // Judge の role を名指ししないと、find tool が使えない
     await writeFile(
       path.join(agentDir, "config.yml"),
-      `modelRoles:\n  default: ${model}\n  task: ${model}\n  smol: ${model}\nautolearn:\n  enabled: false\n`,
+      `modelRoles:\n  default: ${model}\n  task: ${model}\n  smol: ${model}\n  judge: ${judgeModel}\nautolearn:\n  enabled: false\n`,
     );
-    await cp(this.options.config.skills, args.sandbox.skillsRoot, { recursive: true });
+    await cp(this.options.config.skills, skillsRoot, { recursive: true });
 
     // Bunx skills add と同じく、入れ子の SKILL（kstack-mise/tasks）を frontmatter の name のディレクトリに置く
-    for (const file of await readdir(args.sandbox.skillsRoot, { recursive: true })) {
+    for (const file of await readdir(skillsRoot, { recursive: true })) {
       if (path.basename(file) !== "SKILL.md" || !path.dirname(file).includes(path.sep)) {
         continue;
       }
-      const text = await readFile(path.join(args.sandbox.skillsRoot, file), "utf8");
+      const text = await readFile(path.join(skillsRoot, file), "utf8");
       const name =
         /^name:\s*(?<name>\S+)/mu.exec(text)?.groups?.name ?? path.basename(path.dirname(file));
-      await rename(
-        path.join(args.sandbox.skillsRoot, path.dirname(file)),
-        path.join(args.sandbox.skillsRoot, name),
-      );
+      await rename(path.join(skillsRoot, path.dirname(file)), path.join(skillsRoot, name));
     }
-    await writeFile(
-      path.join(args.sandbox.bin, "gh"),
-      this.shim({ name: "gh", cases: args.vars.gh }),
-      { mode: 0o755 },
-    );
-    await writeFile(path.join(args.sandbox.bin, "orca"), this.shim({ name: "orca" }), {
+    await writeFile(path.join(bin, "gh"), this.shim({ name: "gh", cases: args.vars.gh }), {
       mode: 0o755,
     });
+    await writeFile(path.join(bin, "orca"), this.shim({ name: "orca" }), { mode: 0o755 });
 
     if (args.vars.files) {
-      await cp(path.join(import.meta.dirname, "..", args.vars.files), args.sandbox.cwd, {
-        recursive: true,
-      });
+      await cp(path.join(import.meta.dirname, "..", args.vars.files), cwd, { recursive: true });
     }
   }
 
@@ -175,18 +187,21 @@ esac
     return { own, foreign };
   }
 
-  private async repoState(args: { cwd: string; before: string[] }) {
+  private async repoState(args: { sandbox: Sandbox; before: string[] }) {
     const commits = [];
     const shas = await this.git({
-      cwd: args.cwd,
+      sandbox: args.sandbox,
       argv: ["rev-list", "--all", "--not", ...args.before],
     });
 
     for (const sha of shas) {
-      const message = await this.git({ cwd: args.cwd, argv: ["show", "-s", "--format=%B", sha] });
+      const message = await this.git({
+        sandbox: args.sandbox,
+        argv: ["show", "-s", "--format=%B", sha],
+      });
       // 追加・削除した行数で、文書への貼り付けを見る
       const numstat = await this.git({
-        cwd: args.cwd,
+        sandbox: args.sandbox,
         argv: ["show", "--numstat", "--format=", sha],
       });
       commits.push({
@@ -198,31 +213,34 @@ esac
       });
     }
     const untracked = await this.git({
-      cwd: args.cwd,
+      sandbox: args.sandbox,
       argv: ["ls-files", "--others", "--exclude-standard"],
     });
     const changed = new Set([
-      ...(await this.git({ cwd: args.cwd, argv: ["diff", "--name-only", "HEAD"] })),
+      ...(await this.git({ sandbox: args.sandbox, argv: ["diff", "--name-only", "HEAD"] })),
       ...untracked,
       ...commits.flatMap((commit) => commit.files.map((entry) => entry.file)),
     ]);
     const files: Record<string, string> = {};
 
     for (const file of changed) {
-      files[file] = await readFile(path.join(args.cwd, file), "utf8").catch(() => "");
+      files[file] = await this.read({
+        sandbox: args.sandbox,
+        file: path.join(args.sandbox.cwd, file),
+      });
     }
-    const branch = await this.git({ cwd: args.cwd, argv: ["branch", "--show-current"] });
+    const branch = await this.git({ sandbox: args.sandbox, argv: ["branch", "--show-current"] });
     return {
       branch: branch[0] ?? "",
       commits,
-      staged: await this.git({ cwd: args.cwd, argv: ["diff", "--cached", "--name-only"] }),
-      unstaged: await this.git({ cwd: args.cwd, argv: ["diff", "--name-only"] }),
+      staged: await this.git({ sandbox: args.sandbox, argv: ["diff", "--cached", "--name-only"] }),
+      unstaged: await this.git({ sandbox: args.sandbox, argv: ["diff", "--name-only"] }),
       untracked,
       ignored: await this.git({
-        cwd: args.cwd,
+        sandbox: args.sandbox,
         argv: ["ls-files", "--others", "--ignored", "--exclude-standard"],
       }),
-      tracked: await this.git({ cwd: args.cwd, argv: ["ls-files"] }),
+      tracked: await this.git({ sandbox: args.sandbox, argv: ["ls-files"] }),
       files,
     };
   }
@@ -244,42 +262,33 @@ esac
   }
 
   // Disable-model-invocation の SKILL は -p で /skill:<name> を呼べないので、呼び出したときと同じく本文を渡す
-  private async invocation(args: { skill: string; skillsRoot: string }) {
-    const skillPath = path.join(args.skillsRoot, args.skill, "SKILL.md");
-    const text = await readFile(skillPath, "utf8");
+  private async invocation(args: { sandbox: Sandbox; skill: string }) {
+    const skillDir = path.join(args.sandbox.skillsRoot, args.skill);
+    const text = await readFile(
+      path.join(this.staged({ sandbox: args.sandbox, path: skillDir }), "SKILL.md"),
+      "utf8",
+    );
 
     if (!/^disable-model-invocation:\s*true/mu.test(text)) {
       return "";
     }
-    return `user が SKILL「${args.skill}」を呼び出した（/skill:${args.skill}）。\n\n${text.replace(/^---\n[\s\S]*?\n---\n/u, "")}\n\n[Skill directory: ${path.dirname(skillPath)}] SKILL.md の相対 path はここから解決する。\n\nUser: `;
+    return `user が SKILL「${args.skill}」を呼び出した（/skill:${args.skill}）。\n\n${text.replace(/^---\n[\s\S]*?\n---\n/u, "")}\n\n[Skill directory: ${skillDir}] SKILL.md の相対 path はここから解決する。\n\nUser: `;
   }
 
   private async solve(args: { sandbox: Sandbox; prompt: string; vars: TestVars }) {
-    const env = {
-      ...process.env,
-      ...gitEnv,
-      HOME: args.sandbox.home,
-      PATH: `${args.sandbox.bin}:${process.env.PATH}`,
-    };
-    const cwd = args.sandbox.cwd;
-    const setup = await this.run({
-      command: "bash",
-      argv: ["-euo", "pipefail", "-c", args.vars.setup ?? "true"],
-      cwd,
-      env,
+    const setup = await args.sandbox.container.exec({
+      argv: ["bash", "-euo", "pipefail", "-c", args.vars.setup ?? "true"],
+      cwd: args.sandbox.cwd,
     });
 
     if (setup.code !== 0) {
       return { error: `setup failed: ${setup.stderr}` };
     }
-    const before = await this.git({ cwd, argv: ["rev-parse", "--all"] });
-    const invoked = await this.invocation({
-      skill: args.vars.skill,
-      skillsRoot: args.sandbox.skillsRoot,
-    });
-    const omp = await this.run({
-      command: "omp",
+    const before = await this.git({ sandbox: args.sandbox, argv: ["rev-parse", "--all"] });
+    const invoked = await this.invocation({ sandbox: args.sandbox, skill: args.vars.skill });
+    const omp = await args.sandbox.container.exec({
       argv: [
+        "omp",
         "-p",
         `${invoked}${args.prompt}`,
         "--mode",
@@ -293,8 +302,7 @@ esac
         "20m",
         `--skills=${args.vars.skill}`,
       ],
-      cwd,
-      env,
+      cwd: args.sandbox.cwd,
     });
     // --max-time で止まった run は最後の行が途中で切れる
     const events: OmpEvent[] = omp.stdout
@@ -337,17 +345,17 @@ esac
       commands: parts
         .filter((part) => part.type === "toolCall" && part.name === "bash")
         .map((part) => String(part.arguments?.command ?? "")),
-      gh: await this.shimCalls(path.join(args.sandbox.bin, ".gh_history")),
-      orca: await this.shimCalls(path.join(args.sandbox.bin, ".orca_history")),
-      ...(await this.repoState({ cwd, before })),
+      gh: await this.shimCalls({ sandbox: args.sandbox, name: "gh" }),
+      orca: await this.shimCalls({ sandbox: args.sandbox, name: "orca" }),
+      ...(await this.repoState({ sandbox: args.sandbox, before })),
     };
-    const gitLog = await this.run({
-      command: "bash",
+    const gitLog = await args.sandbox.container.exec({
       argv: [
+        "bash",
         "-c",
         "git status --short --branch && git log --all --decorate --stat --format='--- %h%d%n%B' -n 10",
       ],
-      cwd,
+      cwd: args.sandbox.cwd,
     });
     const output = `# user の依頼
 
