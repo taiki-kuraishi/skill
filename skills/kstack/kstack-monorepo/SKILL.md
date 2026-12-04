@@ -1,6 +1,6 @@
 ---
 name: kstack-monorepo
-description: monorepo の workspace package（packages/* など）にコードを足す・package を新設する・修正する・レビューするときの規約。コードを足す前に package の README の責務と照らすこと、責務に合わない処理を既存 package に相乗りさせず package を新設すること、責務の変更に user の承認を取ること、DB の共有 package には schema 定義・migration・DB client の生成だけを置き、repository・transaction adapter・テスト DB helper などのロジックを利用側 app の repository 層に置くことを扱う。app 間で共有したい関数・型の置き場所に迷う場面、DB package などの共有 package への export や dependencies の追加、repository の置き場所を決める場面、レビュー指摘への対応でも発火させる。README の書き方は kstack-readme が扱う。
+description: monorepo の workspace package（packages/* など）にコードを足す・package を新設する・修正する・レビューするときの規約。コードを足す前に package の README の責務と照らすこと、責務に合わない処理を既存 package に相乗りさせず package を新設すること、責務の変更に user の承認を取ること、DB の共有 package には schema 定義・migration・DB client の生成だけを置き、repository・transaction adapter・テスト DB helper などのロジックを利用側 app の repository 層に置くこと、workspace package の package.json（private・src の export・catalog と workspace:*）の書き方を扱う。app 間で共有したい関数・型の置き場所に迷う場面、DB package などの共有 package への export や dependencies の追加、repository の置き場所を決める場面、レビュー指摘への対応でも発火させる。README の書き方は kstack-readme が扱う。
 ---
 
 # kstack-monorepo
@@ -54,3 +54,23 @@ export class UserRepository {
 ```
 
 なぜ: schema と client は全 app で同じものを使う必要があるが、どの query を発行し、どこまでを transaction にするかは各 app の業務の判断になる。DB package に置くと、ある app 専用の query やテスト helper がそこに依存するすべての app に配られ、package の責務が「DB の定義」から「DB を使う処理全般」に広がる。
+
+## workspace package の package.json は private の TypeScript ソースを export し、共有する依存の版は catalog に置く
+
+workspace package の `package.json` は `private: true`・`type: "module"` にし、`exports` は build 済みの `dist` ではなく `./src/*.ts` を指す。`version` は書かない（書くなら `0.0.0`）。依存の版は直書きせず、ほかの workspace の package は `"workspace:*"`、外部の依存は `"catalog:"` で書く。`typescript` は `peerDependencies` に `"catalog:"` で置く。
+
+root の `package.json` では、複数の workspace が使う依存を `workspaces.catalog` に完全な版で置く。root だけが使うツール（knip など）は catalog に入れず、root の `devDependencies` に直接書く。
+
+```jsonc
+// Bad: workspace package が版を直書きし、dist を export する
+{ "name": "@acme/db", "version": "1.2.0", "main": "./dist/index.js",
+  "dependencies": { "drizzle-orm": "0.45.0", "@acme/core": "^1.0.0" } }
+
+// Good
+{ "name": "@acme/db", "private": true, "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": { "drizzle-orm": "catalog:", "@acme/core": "workspace:*" },
+  "peerDependencies": { "typescript": "catalog:" } }
+```
+
+なぜ: 共有する依存の版が catalog の 1 か所にまとまり、Renovate の更新が 1 つの PR で全 workspace に効く。ソースを直接 export すれば、package ごとの build が要らない。
