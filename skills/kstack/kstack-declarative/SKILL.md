@@ -5,16 +5,19 @@ description: TypeScript・Hono・Nix・Terraform・CI の設定など、コー�
 
 # kstack-declarative
 
-構成（app の middleware と route、package の中身、resource、CI の手順）を書くときの、言語をまたぐ規約。各言語・ツールの細則は個別の SKILL（`kstack-github-actions`、`kstack-vite` など）に従う。
+構成（app の middleware と route、package の中身、resource、CI の手順）を書くときの、言語をまたぐ規約。各言語・ツールの細則は個別の SKILL（`kstack-github-actions`、`kstack-vite` など）に従い、個別の SKILL が手続きを指定するもの（`kstack-gcp-service-usage` の API の有効化など）はそちらを優先する。
 
 ## 構成は 1 か所に宣言的に並べる
 
 構成は、完成形がそのまま読める形で 1 か所に並べる。条件付きの組み立て、出来上がったものへの後付けのパッチ、shell の手続きで形を作らない。
 
 ```ts
-// Bad: 分岐で middleware の有無が変わり、完成形が実行するまで分からない
+// Bad: 分岐で middleware の有無が変わり、チェーンも切れて完成形が実行するまで分からない
 const app = new Hono();
-if (opts.auth) app.use(authMiddleware);
+
+if (opts.auth) {
+  app.use(authMiddleware);
+}
 app.route("/users", users);
 
 // Good: チェーン 1 本で並べる
@@ -22,47 +25,61 @@ const app = new Hono().use(authMiddleware).route("/users", users);
 ```
 
 ```nix
-# Bad: 出来上がった derivation を後から書き換え、shell で symlink を張る
-pkg.overrideAttrs (old: {
-  postInstall = old.postInstall + ''
-    substituteInPlace $out/etc/conf --replace-fail /usr $out
-    ln -s ${cfg} $out/etc/app.conf
-  '';
-})
+# Bad: shell の手続きでディレクトリと symlink を作る
+pkgs.runCommand "app-etc" { } ''
+  mkdir -p $out/etc
+  ln -s ${cfg} $out/etc/app.conf
+''
 
 # Good: 中身を構造で宣言する
 pkgs.linkFarm "app-etc" [ { name = "etc/app.conf"; path = cfg; } ]
 ```
 
-なぜ: 宣言的に並んでいれば、読む人は 1 か所を見るだけで完成形が分かる。分岐やパッチは、どの条件でどの形になるかを実行して確かめさせ、元の定義が変わったときに黙って壊れる。
+なぜ: 宣言的に並んでいれば、読む人は 1 か所を見るだけで完成形が分かる。分岐・パッチ・shell の手続きは、どの条件でどの形になるかを実行して確かめさせ、元の定義が変わったときに黙って壊れる。
 
 ## 公式の仕組みで書けることを自前の手続きで書かない
 
-Action・plugin・provider・言語の宣言構文（Terraform の `for_each`、Nix の builder、workflow の `if:`）で書けることを、shell や自前のループで書かない。
+公式の Action・plugin・provider の resource・宣言的な builder（workflow の `if:`、Terraform の `resource`、Nix の builder など）で書けることを、shell や自前のループで書かない。
 
 ```hcl
-# Bad: local-exec の shell で作る
-provisioner "local-exec" { command = "for b in a b; do gsutil mb gs://$b; done" }
+# Bad: local-exec の shell で bucket を作る
+resource "terraform_data" "create_buckets" {
+  provisioner "local-exec" {
+    command = "gcloud storage buckets create gs://acme-uploads gs://acme-exports --location=asia-northeast1"
+  }
+}
 
-# Good: resource と for_each で宣言する
-resource "google_storage_bucket" "this" {
-  for_each = toset(["a", "b"])
-  name     = each.key
+# Good: provider の resource で 1 つずつ宣言する
+resource "google_storage_bucket" "uploads" {
+  name     = "acme-uploads"
+  location = "ASIA-NORTHEAST1"
+}
+
+resource "google_storage_bucket" "exports" {
+  name     = "acme-exports"
+  location = "ASIA-NORTHEAST1"
 }
 ```
 
-なぜ: 公式の仕組みは差分の検出・再実行・検証を持つ。自前の手続きはそれを失い、手元で試せない。
+なぜ: 公式の仕組みは差分の検出・再実行・検証を持つ。自前の手続きはそれを失い、作ったものを後から変える・消す手順まで自前で書くことになる。
 
 ## テストや環境の都合を本番コードに漏らさない
 
 テスト用・環境別の差し替えを、本番コードの `if` や切り替え用の環境変数で行わない。差し替えるものは引数や DI で外から渡し、選ぶのは外側の初期化（entry、テストの setup）にする。
 
 ```ts
-// Bad: 本番の app がテストを知っている
-const db = process.env.NODE_ENV === "test" ? createMemoryDb() : createDb(env.DATABASE_URL);
+// Bad: 本番の db の生成がテストを知っている
+const openDb = () => {
+  if (process.env.NODE_ENV === "test") {
+    return createMemoryDb();
+  }
+  return createDb(process.env.DATABASE_URL);
+};
 
-// Good: 外から渡す
+// Good: db は外側の初期化で選んで渡す
+/** 渡された db を使う app を組み立てる。 */
 export const createApp = (db: Db) => new Hono().use(dbMiddleware(db)).route("/users", users);
+// 本番の entry: createApp(createDb(process.env.DATABASE_URL))
 // テスト: createApp(createMemoryDb())
 ```
 
