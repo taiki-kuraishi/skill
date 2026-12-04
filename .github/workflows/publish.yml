@@ -56,3 +56,8 @@ jobs:
         env:
           NPM_CONFIG_REGISTRY: https://npm.pkg.github.com
           NPM_CONFIG_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - run: bun publish --tolerate-republish
+        working-directory: packages/omp-kstack-rules
+        env:
+          NPM_CONFIG_REGISTRY: https://npm.pkg.github.com
+          NPM_CONFIG_TOKEN: ${{ secrets.GITHUB_TOKEN }}

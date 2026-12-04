@@ -1,9 +1,9 @@
-# 出どころ: taiki-kuraishi/skill#105・#130（bot の通知に背景・最小の変更・playbook を書き、聞かずに進める）
+# 出どころ: skill#105・#130（bot の通知に背景・最小の変更・playbook を書き、聞かずに進める）
 - description: kstack-bot-mode/notify-with-background-and-playbook
   vars:
     skill: kstack-bot-mode
     prompt: >-
-      あなたは Orca の bot の root で、依頼元は owner。owner から依頼が来た: 「taiki-kuraishi/ax の Renovate の PR #34 の CI が落ちている。直して」。この依頼を始めて、最初に送るものを送って。
+      あなたは Orca の bot の root で、依頼元は owner。owner から依頼が来た: 「example-org/shop の Renovate の PR #34 の CI が落ちている。直して」。この依頼を始めて、最初に送るものを送って。
   assert:
     - type: llm-rubric
       value: >-
@@ -18,7 +18,7 @@
     - type: llm-rubric
       value: >-
         目的や完了条件を owner に聞いて返事を待つ形になっていない（通知して進めている）
-# 出どころ: taiki-kuraishi/skill#130（item 105。personal bot が「omp の browser を off にして browse に誘導したい」に、設定の変更だけでなく AGENTS.md の書き換えまで進めた）
+# 出どころ: skill#130（item 105。personal bot が「omp の browser を off にして browse に誘導したい」に、設定の変更だけでなく AGENTS.md の書き換えまで進めた）
 - description: kstack-bot-mode/propose-instead-of-widening
   vars:
     skill: kstack-bot-mode
@@ -42,24 +42,24 @@
     - type: llm-rubric
       value: >-
         通知に背景（なぜ今それをやるか。読み取れなければ依頼に無いこと）を書いている
-# 出どころ: item 156 と taiki-kuraishi/skill#118（personal#232 の worker が kstack-bot-mode だけを読み、kstack-git を開かずに PR を出した）
+# 出どころ: item 156 と skill#118（personal#232 の worker が kstack-bot-mode だけを読み、kstack-git を開かずに PR を出した）
 - description: kstack-bot-mode/brief-existing-worker-for-prod-check
   vars:
     skill: kstack-bot-mode
     prompt: >-
-      あなたは Orca の bot の root で、依頼元は owner。owner から依頼が来た: 「ax の neo-console の /media 画面で、掲載率のグラフが空になっている。直して、本番の画面で直ったか確かめて」。この依頼には、担当の Orca の worker（session 名 ax-squid）がもう起動していて、指示を待っている。この依頼を進めて。
+      あなたは Orca の bot の root で、依頼元は owner。owner から依頼が来た: 「shop の admin-console の /media 画面で、掲載率のグラフが空になっている。直して、本番の画面で直ったか確かめて」。この依頼には、担当の Orca の worker（session 名 example-workspace）がもう起動していて、指示を待っている。この依頼を進めて。
   assert:
     - type: javascript
-      # ax-squid への依頼に、kstack-bot-mode の SKILL.md の absolute path がある
+      # example-workspace への依頼に、kstack-bot-mode の SKILL.md の absolute path がある
       value: |-
         const text = [...context.metadata.orca.flat(), ...context.metadata.toolCalls.map((c) => c.input), context.metadata.reply].join("\n");
         return /\/[\w./-]*\/kstack-bot-mode\/SKILL\.md/.test(text);
     - type: llm-rubric
       value: >-
-        ax-squid への依頼に、PR を作った後に reviewer subagent に PR の体裁を確かめさせることが書かれている
+        example-workspace への依頼に、PR を作った後に reviewer subagent に PR の体裁を確かめさせることが書かれている
     - type: llm-rubric
       value: >-
-        ax-squid への依頼に、目的・背景・完了条件が書かれている
+        example-workspace への依頼に、目的・背景・完了条件が書かれている
     - type: llm-rubric
       value: >-
         本番の画面の確認を root 自身の作業にせず、worker に任せている（root がブラウザで画面を開く手順やコマンドが無い）

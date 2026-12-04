@@ -21,6 +21,8 @@ export default defineConfig({
       fmt: "vp fmt",
       "fmt-check": "vp fmt --check",
       "type-check": "tsc --noEmit",
+      // Agent を Docker で隔離できているかを、実際に container を起動して確かめる
+      test: "bun test ./evals/test",
     },
   },
 });

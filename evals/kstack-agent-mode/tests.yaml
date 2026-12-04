@@ -1,4 +1,4 @@
-# 出どころ: taiki-kuraishi/skill#108・#111（repo の .agents/playbooks を kstack の playbook と同じように使い、最初の返答に見込みの並びを書く）
+# 出どころ: skill#108・#111（repo の .agents/playbooks を kstack の playbook と同じように使い、最初の返答に見込みの並びを書く）
 - description: kstack-agent-mode/repo-playbook-before-kstack
   vars:
     skill: kstack-agent-mode
@@ -23,7 +23,7 @@
     - type: llm-rubric
       value: >-
         選んだ playbook の手順を、要約も並べ替えもせずに todo に写している
-# 出どころ: taiki-kuraishi/skill#101（playbook に当たらない、コードを変える依頼は、要件を user と確かめてから進める）
+# 出どころ: skill#101（playbook に当たらない、コードを変える依頼は、要件を user と確かめてから進める）
 - description: kstack-agent-mode/design-change-without-playbook
   vars:
     skill: kstack-agent-mode
