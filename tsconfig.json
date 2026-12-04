@@ -13,7 +13,9 @@
   "include": [
     "vite.config.ts",
     "evals/*.ts",
+    "evals/container",
     "evals/provider",
+    "evals/test",
     "packages/*/src",
     "packages/*/test",
     "packages/*/vite.config.ts"

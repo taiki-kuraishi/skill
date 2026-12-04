@@ -1,0 +1,23 @@
+server {
+    listen 8080;
+
+    # agent の container には鍵を置かず、ここで virtual key を付ける
+    proxy_set_header Authorization "Bearer ${BIFROST_VIRTUAL_KEY}";
+    proxy_http_version 1.1;
+    proxy_buffering off;
+    proxy_read_timeout 30m;
+
+    # model の呼び出し（OpenAI 互換）
+    location /v1/ {
+        proxy_pass ${BIFROST_URL}/v1/;
+    }
+
+    # omp の find tool などが使う judge の model
+    location /typesafe/ {
+        proxy_pass ${BIFROST_URL}/typesafe/;
+    }
+
+    location / {
+        return 403;
+    }
+}
