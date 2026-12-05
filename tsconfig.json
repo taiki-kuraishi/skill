@@ -13,6 +13,7 @@
   "include": [
     "vite.config.ts",
     "evals/*.ts",
+    "evals/ablation-*/*.ts",
     "evals/container",
     "evals/provider",
     "evals/test",

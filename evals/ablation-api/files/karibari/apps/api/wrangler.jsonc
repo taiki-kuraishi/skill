@@ -1,0 +1,28 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "karibari-api",
+  "main": "./src/entry.ts",
+  "compatibility_date": "2026-08-01",
+  "compatibility_flags": ["nodejs_compat"],
+  // Declared empty on purpose: `wrangler types` then stops inferring secrets from
+  // .dev.vars, so the committed worker-configuration.d.ts stays free of machine-local values.
+  "secrets": { "required": [] },
+  "routes": [{ "pattern": "api.karibari.example.com", "custom_domain": true }],
+  "vars": {
+    "AUTH_BASE_URL": "https://auth.karibari.example.com/api/auth",
+    "VIEWER_ORIGIN": "https://karibari.example.com",
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "karibari-meta-database",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "../../packages/db/src/migrations",
+    },
+  ],
+  "r2_buckets": [{ "binding": "HTML_BUCKET", "bucket_name": "karibari-html" }],
+  "observability": { "enabled": true },
+  "workers_dev": true,
+  "preview_urls": false,
+  "upload_source_maps": true,
+}

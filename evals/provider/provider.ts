@@ -1,8 +1,9 @@
+import { existsSync } from "node:fs";
 import { cp, mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { Container, home } from "../container/index.ts";
-import { isolation, judgeModel, model, modelsYml, tools } from "./constants.ts";
+import { isolation, judgeModel, model, modelsYml, rulesSource, tools } from "./constants.ts";
 import type { OmpEvent, Part, ProviderOptions, Sandbox, TestVars } from "./types.ts";
 
 export class OmpProvider {
@@ -133,10 +134,10 @@ esac
     await mkdir(agentDir, { recursive: true });
     await writeFile(path.join(agentDir, "models.yml"), modelsYml);
     // Subagent も同じ model で走らせ、自動学習が run の途中で managed skill を書き足さないようにする。
-    // Judge の role を名指ししないと、find tool が使えない
+    // Judge の role を名指ししないと、find tool が使えない。omp に組み込みの style rule は kstack に無い指示なので切る
     await writeFile(
       path.join(agentDir, "config.yml"),
-      `modelRoles:\n  default: ${model}\n  task: ${model}\n  smol: ${model}\n  judge: ${judgeModel}\nautolearn:\n  enabled: false\n`,
+      `modelRoles:\n  default: ${model}\n  task: ${model}\n  smol: ${model}\n  judge: ${judgeModel}\nautolearn:\n  enabled: false\nttsr:\n  builtinRules: false\n`,
     );
     await cp(this.options.config.skills, skillsRoot, { recursive: true });
 
@@ -150,14 +151,87 @@ esac
         /^name:\s*(?<name>\S+)/mu.exec(text)?.groups?.name ?? path.basename(path.dirname(file));
       await rename(path.join(skillsRoot, path.dirname(file)), path.join(skillsRoot, name));
     }
+    const patterns = this.options.config.include?.split(",") ?? ["*"];
+
+    // 条件から外した SKILL は、path を辿っても読めないよう写しから消す
+    for (const name of await readdir(skillsRoot)) {
+      if (patterns.some((pattern) => path.matchesGlob(name, pattern))) {
+        continue;
+      }
+      await rm(path.join(skillsRoot, name), { recursive: true });
+    }
+
+    // 条件を絞るときは、disable-model-invocation の SKILL を編集の前に開かせる kstack の TTSR rule も置く。
+    // 今の rule は全部 kstack-kb-* を指し、今の条件（all・domain）は kb を全部残すので全部を写す（shortcut: kb の一部を外す条件を足すときは、残した SKILL を指す rule だけに絞る）
+    if (this.options.config.include) {
+      await cp(rulesSource, path.join(agentDir, "rules"), { recursive: true });
+    }
     await writeFile(path.join(bin, "gh"), this.shim({ name: "gh", cases: args.vars.gh }), {
       mode: 0o755,
     });
     await writeFile(path.join(bin, "orca"), this.shim({ name: "orca" }), { mode: 0o755 });
 
     if (args.vars.files) {
-      await cp(path.join(import.meta.dirname, "..", args.vars.files), cwd, { recursive: true });
+      // Bun の isolated linker が作る node_modules の相対 symlink を、host の path に解決させない
+      await cp(path.join(import.meta.dirname, "..", args.vars.files), cwd, {
+        recursive: true,
+        verbatimSymlinks: true,
+      });
     }
+  }
+
+  /**
+   * 条件に合わせて、omp が読み込む SKILL と rule を決める引数を返す
+   * 1. 条件を絞らない（base・head）ときは、test の SKILL だけを読み込み、rule を読まない
+   * 2. 条件が SKILL を 1 つも持たないときは、SKILL の読み込みごと切る
+   * 3. それ以外は、条件の SKILL と、写した rule を読み込む
+   */
+  private selectionArgs(skill: string) {
+    // Step 1: 条件を絞らない（base・head）ときは、test の SKILL だけを読み込み、rule を読まない
+    if (this.options.config.include === undefined) {
+      return [`--skills=${skill}`, "--no-rules"];
+    }
+
+    // Step 2: 条件が SKILL を 1 つも持たないときは、SKILL の読み込みごと切る
+    if (this.options.config.include === "") {
+      return ["--no-skills"];
+    }
+
+    // Step 3: それ以外は、条件の SKILL と、写した rule を読み込む
+    return [`--skills=${this.options.config.include}`];
+  }
+
+  /**
+   * Agent が終えた後に、それまで隠していたファイルを作業ディレクトリに写し、test の vars.check を走らせる
+   * 1. vars.check が無ければ何もしない
+   * 2. vars.checkFiles があれば、作業ディレクトリに写す
+   */
+  private async check(args: { sandbox: Sandbox; vars: TestVars }) {
+    // Step 1: vars.check が無ければ何もしない
+    if (!args.vars.check) {
+      return undefined;
+    }
+
+    // Step 2: vars.checkFiles があれば、作業ディレクトリに写す
+    if (args.vars.checkFiles) {
+      const staging = await mkdtemp(path.join(tmpdir(), "kstack-skill-bench-check-"));
+
+      try {
+        await cp(
+          path.join(import.meta.dirname, "..", args.vars.checkFiles),
+          path.join(staging, path.relative(args.sandbox.home, args.sandbox.cwd)),
+          { recursive: true },
+        );
+        await args.sandbox.container.copyToHome(staging);
+      } finally {
+        await rm(staging, { recursive: true, force: true });
+      }
+    }
+    const result = await args.sandbox.container.exec({
+      argv: ["bash", "-c", args.vars.check],
+      cwd: args.sandbox.cwd,
+    });
+    return { code: result.code, stdout: result.stdout };
   }
 
   // 隣の run の写しや入れてある SKILL を読んだ run を skill-used で落とせるよう、read の path をこの run の写しとそれ以外に分ける
@@ -264,10 +338,13 @@ esac
   // Disable-model-invocation の SKILL は -p で /skill:<name> を呼べないので、呼び出したときと同じく本文を渡す
   private async invocation(args: { sandbox: Sandbox; skill: string }) {
     const skillDir = path.join(args.sandbox.skillsRoot, args.skill);
-    const text = await readFile(
-      path.join(this.staged({ sandbox: args.sandbox, path: skillDir }), "SKILL.md"),
-      "utf8",
-    );
+    const file = path.join(this.staged({ sandbox: args.sandbox, path: skillDir }), "SKILL.md");
+
+    // 条件から外して写していない SKILL は、user が呼び出せない
+    if (!existsSync(file)) {
+      return "";
+    }
+    const text = await readFile(file, "utf8");
 
     if (!/^disable-model-invocation:\s*true/mu.test(text)) {
       return "";
@@ -286,6 +363,7 @@ esac
     }
     const before = await this.git({ sandbox: args.sandbox, argv: ["rev-parse", "--all"] });
     const invoked = await this.invocation({ sandbox: args.sandbox, skill: args.vars.skill });
+    const started = Date.now();
     const omp = await args.sandbox.container.exec({
       argv: [
         "omp",
@@ -300,10 +378,11 @@ esac
         tools,
         "--max-time",
         "20m",
-        `--skills=${args.vars.skill}`,
+        ...this.selectionArgs(args.vars.skill),
       ],
       cwd: args.sandbox.cwd,
     });
+    const durationMs = Date.now() - started;
     // --max-time で止まった run は最後の行が途中で切れる
     const events: OmpEvent[] = omp.stdout
       .split("\n")
@@ -316,9 +395,19 @@ esac
     if (omp.code !== 0) {
       return { error: `omp exited ${omp.code} (session ${session}): ${omp.stderr.slice(-2000)}` };
     }
-    const parts = events
+    const messages = events
       .filter((event) => event.type === "message_end" && event.message?.role === "assistant")
-      .flatMap((event) => event.message?.content ?? []);
+      .flatMap((event) => event.message ?? []);
+    const parts = messages.flatMap((message) => message.content);
+    // Subagent の分は top level の event に出ないので、root の agent の分だけになる
+    const usage = { input: 0, output: 0, cacheRead: 0, cost: 0 };
+
+    for (const message of messages) {
+      usage.input += message.usage?.input ?? 0;
+      usage.output += message.usage?.output ?? 0;
+      usage.cacheRead += message.usage?.cacheRead ?? 0;
+      usage.cost += message.usage?.cost.total ?? 0;
+    }
     const toolCalls = parts
       .filter((part) => part.type === "toolCall")
       .map((part) => ({ name: part.name ?? "", input: JSON.stringify(part.arguments ?? {}) }));
@@ -337,6 +426,8 @@ esac
     }
     const metadata = {
       session,
+      durationMs,
+      usage,
       skillsRead: [...skillsRead],
       foreignSkillReads: reads.foreign,
       reply: texts.at(-1) ?? "",
@@ -379,7 +470,23 @@ ${metadata.orca.map((call) => `orca ${call.join(" ")}`).join("\n") || "（無い
 
 # 作業ディレクトリの git status と git log
 
-${gitLog.stdout || "（git の repo ではない）"}`;
-    return { output, metadata };
+${gitLog.stdout || "（git の repo ではない）"}
+
+# 変えたファイルの作業後の中身
+
+${
+  Object.entries(metadata.files)
+    .map(([file, text]) => `## ${file}\n\n${text}`)
+    .join("\n\n")
+    .slice(0, 200_000) || "（無い）"
+}`;
+    // 隠していたファイルを写すので、repo の状態と出力を読み終えてから走らせる
+    return {
+      output,
+      metadata: {
+        ...metadata,
+        check: await this.check({ sandbox: args.sandbox, vars: args.vars }),
+      },
+    };
   }
 }

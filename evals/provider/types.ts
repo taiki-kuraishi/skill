@@ -2,7 +2,8 @@ import type { Container } from "../container/index.ts";
 
 export interface ProviderOptions {
   label: string;
-  config: { skills: string };
+  // Include は omp の --skills と同じカンマ区切りの glob。無ければ全部を写し、test の skill だけを読み込ませる
+  config: { skills: string; include?: string };
 }
 
 export interface TestVars {
@@ -10,6 +11,8 @@ export interface TestVars {
   files?: string;
   setup?: string;
   gh?: string;
+  checkFiles?: string;
+  check?: string;
 }
 
 export interface Part {
@@ -22,7 +25,11 @@ export interface Part {
 export interface OmpEvent {
   type: string;
   id?: string;
-  message?: { role: string; content: Part[] };
+  message?: {
+    role: string;
+    content: Part[];
+    usage?: { input: number; output: number; cacheRead: number; cost: { total: number } };
+  };
 }
 
 // Cwd・bin・home・skillsRoot は container の中の path、staging は container の HOME に写す host の directory

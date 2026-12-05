@@ -1,0 +1,24 @@
+# dependencies
+node_modules/
+# vite-plus's `vp run` task cache lives at node_modules/.vite/task-cache,
+# already covered by the node_modules/ rule above.
+
+# build output
+dist/
+
+# wrangler / cloudflare
+.wrangler/
+
+# secrets
+.dev.vars
+.env
+# The viewer's .env holds only the public origins its SPA calls, so it is committed.
+!apps/viewer/.env
+
+# logs
+*.log
+
+# playwright
+test-results/
+playwright-report/
+playwright/.cache/
