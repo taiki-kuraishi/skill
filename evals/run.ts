@@ -17,6 +17,7 @@ interface Result {
 const base = process.env.usage_base ?? "origin/main";
 const repeat = process.env.usage_repeat ?? "3";
 const skills = (process.env.usage_skill ?? "").split(" ").filter(Boolean);
+const labels = (process.env.usage_providers ?? "base,head").split(",");
 const root = path.resolve(import.meta.dir, "..");
 // 結果の JSON も置くので、終わっても消さない
 const work = await mkdtemp(path.join(tmpdir(), "kstack-skills-"));
@@ -52,6 +53,8 @@ const promptfoo = Bun.spawn(
     "--no-cache",
     "--filter-pattern",
     `^(${skills.join("|")})/`,
+    "--filter-providers",
+    `^(${labels.join("|")})$`,
     "-o",
     output,
   ],
@@ -107,12 +110,12 @@ for (const result of results) {
   rows.set(result.testCase.description, row);
 }
 console.log(
-  `\n${base} の版（base）と作業ツリーの版（head）。合格 / skill-used / judge が選んだ数（各 ${repeat} 回）\n`,
+  `\nbase は ${base} の版、ほかは作業ツリーの版。合格 / skill-used / judge が選んだ数（各 ${repeat} 回）\n`,
 );
-console.log("| test | base | head |\n| --- | --- | --- |");
+console.log(`| test | ${labels.join(" | ")} |\n| --- |${" --- |".repeat(labels.length)}`);
 
 for (const [description, row] of rows) {
-  const cells = ["base", "head"].map((label) => {
+  const cells = labels.map((label) => {
     const cell = row[label] ?? { pass: 0, skillUsed: 0, preferred: 0, errors: 0 };
     const text = `${cell.pass} / ${cell.skillUsed} / ${cell.preferred}`;
 

@@ -1,9 +1,15 @@
+import path from "node:path";
 import { modelProxyHost } from "../container/index.ts";
 
 export const model = "bifrost/opencode-go/deepseek-v4.1-flash";
-// 個人の AGENTS.md・rules・extension・MCP で結果が揺れず、run が本物の browser や Slack に届かないよう外す
-export const isolation = ["--no-session", "--no-context-files", "--no-rules", "--no-tools"];
+// 個人の AGENTS.md・extension・MCP で結果が揺れず、run が本物の browser や Slack に届かないよう外す。rules は provider が条件ごとに決める
+export const isolation = ["--no-session", "--no-context-files", "--no-tools"];
 export const tools = "read,bash,edit,write,grep,glob,find,todo,task";
+// 条件ごとに読ませる SKILL は作業ツリーの版なので、rule も作業ツリーの版を使う
+export const rulesSource = path.resolve(
+  import.meta.dirname,
+  "../../packages/omp-kstack-rules/rules",
+);
 // Find tool などが使う judge の model（models.yml の bifrost-typesafe）
 export const judgeModel = "bifrost-typesafe/openrouter/~typesafe/jev-latest";
 // Container の omp は model proxy を通して Bifrost に繋ぐ。virtual key は proxy が付けるので、apiKey は仮の値にする

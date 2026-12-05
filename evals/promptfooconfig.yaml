@@ -1,5 +1,5 @@
 # yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
-description: kstack SKILL の今の版（base）と変えた版（head）を、同じ依頼で omp に解かせて比べる
+description: kstack SKILL の今の版（base）と変えた版（head）、または読ませる SKILL の組み合わせ（all・domain・none）を、同じ依頼で omp に解かせて比べる
 
 prompts:
   - "{{prompt}}"
@@ -13,6 +13,22 @@ providers:
     label: head
     config:
       skills: "{{ env.SKILLS_HEAD }}"
+  # 読ませる SKILL を条件ごとに絞り、mode・flow 系とドメインの規約の効き目を測る（ablation-*/tests.yaml）
+  - id: file://provider/index.ts
+    label: all
+    config:
+      skills: "{{ env.SKILLS_HEAD }}"
+      include: kstack-*
+  - id: file://provider/index.ts
+    label: domain
+    config:
+      skills: "{{ env.SKILLS_HEAD }}"
+      include: kstack-kb-*,kstack-git,kstack-dependency-versions,kstack-gcloud,kstack-declarative,kstack-browse-check
+  - id: file://provider/index.ts
+    label: none
+    config:
+      skills: "{{ env.SKILLS_HEAD }}"
+      include: ""
 
 defaultTest:
   options:
@@ -37,6 +53,7 @@ defaultTest:
 
 tests:
   - file://kstack-*/tests.yaml
+  - file://ablation-*/tests.yaml
 
 evaluateOptions:
   maxConcurrency: 6
