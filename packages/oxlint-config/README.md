@@ -207,12 +207,11 @@ loader の結果をコンポーネントの hook が `useQuery` で読む、と�
 
 ### kstack-kb-gdscript
 
-5 規約すべてを載せる。oxlint は `.gd` を lint せず（`oxlint src/player.gd` は `No files found to lint` になる）、oxfmt も `.gd` を整形しない（`oxfmt --check src/player.gd` は `Expected at least one target file` になる）。
+4 規約すべてを載せる。oxlint は `.gd` を lint せず（`oxlint src/player.gd` は `No files found to lint` になる）、oxfmt も `.gd` を整形しない（`oxfmt --check src/player.gd` は `Expected at least one target file` になる）。
 
 | 規約                                                                 | ルール / 表せない理由                                                                                                      |
 | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | 宣言すべてに日本語の `##` doc comment を書く                         | 表せない。oxlint / oxfmt は `.gd` を扱わない                                                                               |
-| 型アノテーションを明示し、`:=` で推論させない                        | 表せない。同上                                                                                                             |
 | 型チェックは project.godot の warning を error にして強制する        | 表せない。SKILL 自身が Godot 側（`project.godot` の `gdscript/warnings/*`）の設定で強制する。oxlint / oxfmt の設定ではない |
 | 複数の段を持つ関数は step 番号付きの doc と `# stepN` コメントで書く | 表せない。同上（GDScript 版の `kstack/use-case-steps` は書けない）                                                         |
 | GdUnit4 のテスト関数の上に、テスト内容を日本語で書く                 | 表せない。同上                                                                                                             |
