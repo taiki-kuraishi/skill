@@ -34,9 +34,9 @@ SKILL や対象ファイルが多く、subagent が使える環境なら、手�
 ```md
 ## 違反
 
-- `src/client/judge.ts:42` — [kstack-kb-typescript] else・三項演算子を使わない。早期 return する
-  - ズレ: 異常系が else の中にあり、主処理がネストしている
-  - 修正案: `if (!res.ok) { return Result.err(...) }` を先に置き、else を外す
+- `src/client/judge.ts:42` — [kstack-kb-typescript] 制御フローのネストを 2 段までにする
+  - ズレ: for の中の if の中にさらに if があり、3 段にネストしている
+  - 修正案: 内側の条件をガード句にして `continue` で抜け、2 段に浅くする
 
 ## 要確認
 

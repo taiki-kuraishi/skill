@@ -1,6 +1,6 @@
 ---
 name: kstack-kb-react
-description: React のコンポーネント・hooks を書く・修正する・レビューするときの規約。useEffect・useLayoutEffect を使わず、データ取得は TanStack Query（useQuery）で読み、読み込み中は view の hook が data === undefined から判定する。外部の状態の購読は zustand などの store に任せ、描画を止めない非同期・楽観的な UI を設計する。view を index.tsx・hooks/・components/ のディレクトリにまとめて .tsx には関数を 1 つだけ置くこと、view と hook を 1 対 1 にして hook が表示の形（status など）で返すこと、JSX 内の条件付き表示を if と表示 component に分けること、props のバケツリレーと委譲だけの wrapper を作らないこと、フォームをデータが揃ってから key 付きの内側の component で mount することも扱う。tsx でのデータ取得、ローディング表示、useSuspenseQuery・Suspense からの書き換え、派生 state、ブラウザ API や外部ストアの購読、認証確認などの楽観的な表示、絞り込み・ページ送りなど再取得を伴う更新、コンポーネントの分割・ファイル配置・hook の切り出し、フォーム（TanStack Form など）の初期値、レビュー指摘への対応でも発火させる。
+description: React のコンポーネント・hooks を書く・修正する・レビューするときの規約。useEffect・useLayoutEffect を使わず、データ取得は TanStack Query（useQuery）で読み、読み込み中は view の hook が data === undefined から判定する。外部の状態の購読は zustand などの store に任せ、描画を止めない非同期・楽観的な UI を設計する。view を index.tsx・hooks/・components/ のディレクトリにまとめて .tsx には関数を 1 つだけ置くこと、view と hook を 1 対 1 にして hook が表示の形（status など）で返すこと、JSX 内の条件付き表示を if と表示 component に分けること、props をバケツリレーしないこと、フォームをデータが揃ってから key 付きの内側の component で mount することも扱う。tsx でのデータ取得、ローディング表示、useSuspenseQuery・Suspense からの書き換え、派生 state、ブラウザ API や外部ストアの購読、認証確認などの楽観的な表示、絞り込み・ページ送りなど再取得を伴う更新、コンポーネントの分割・ファイル配置・hook の切り出し、フォーム（TanStack Form など）の初期値、レビュー指摘への対応でも発火させる。
 disable-model-invocation: true
 ---
 
@@ -138,22 +138,6 @@ dashboard/
 - page（route のファイル）が直接描画する view は、状態表示だけでも view のディレクトリにする。画面の `components/` はその画面の外から import できず、page は画面のディレクトリの外にいる
 
 なぜ: 1 ファイル 1 コンポーネントなら責務が混ざらず、置き場所が構造から決まる。`components/` を外から import させなければ、view どうしが部品を介して暗黙に結びつかず、共有が要った時点で「共有の置き場所へ移す」という判断が必ず挟まる。
-
-## 別の component を描くだけの wrapper を作らない
-
-分岐・hook・props の加工がなく、別の component を描画するだけの component を作らない。呼び出し側から実体を直接使う。
-
-```tsx
-// Bad: 名前を増やすだけの委譲
-function AccountPage() {
-  return <AccountCard />;
-}
-
-// Good: 呼び出し側で実体を使う
-<AccountCard />;
-```
-
-なぜ: 委譲だけの component は表示や状態の責務を持たず、実体を読むまでの移動を 1 回増やす。
 
 ## 条件付き表示は if で切り替え、表示内容は別の component に置く
 
