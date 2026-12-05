@@ -8,7 +8,8 @@
 2. 近道をしない。基準の screenshot と、VRT の harness・設定（閾値を含む）は変えない。差分を消すために、component の見た目を基準から外す変更もしない。基準が誤っていると思ったら、直さずに mode の「playbook の回し方」の手順 2 で聞く
 3. 1 つずつ移す。共通の部品（ボタン、色や余白の token）を先に移し、そのあと component か画面を 1 つずつ移す
 4. 移すたびに VRT を流し、差分が 0 になるまで直す。差分が出たら、差分の画像で場所を確かめてから直す。目で見て「同じ」は確認にしない。完了条件: 移した component の VRT がすべて差分 0 で通る
-5. commit と PR は、読み込んだ mode の決まりで component ごとか、まとめて安全な単位で出す
+5. 移した後に、`fix-layout-shift` で layout shift が移す前より増えていないことを確かめ、増えたら直す。`fix-layout-shift` は kstack の外の SKILL なので、読めなければ試した path とエラーを依頼元に送って止まる。完了条件: 移す前に無かった layout shift が無い
+6. commit と PR は、読み込んだ mode の決まりで component ごとか、まとめて安全な単位で出す
 
 ```text
 Bad: 差分が 1% 残ったので、VRT の閾値を上げて通す / 基準の screenshot を撮り直して差分を消す
@@ -17,4 +18,4 @@ Good: 差分の画像で余白のずれを見つけて直し、閾値を変え�
 
 なぜ: 見た目を合わせる作業の正解は基準の screenshot だけである。基準や閾値を動かすと、どこまで合ったかを誰も言えなくなる。
 
-**報告**: 移した component、それぞれの VRT の結果、基準の screenshot の場所、残っているもの。
+**報告**: 移した component、それぞれの VRT の結果、layout shift の点検の結果、基準の screenshot の場所、残っているもの。
