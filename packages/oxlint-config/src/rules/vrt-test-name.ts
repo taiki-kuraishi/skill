@@ -58,9 +58,9 @@ export const vrtTestName = defineRule({
     },
     messages: {
       notEnglish:
-        "Write VRT test and describe names in English. Put Japanese descriptions in comments above the tests (kstack-kb-playwright).",
+        "Write VRT test and describe names in English. Put Japanese descriptions in comments above the tests.",
       missingJapanese:
-        "Add a Japanese comment on the line immediately above each VRT test describing what it captures (kstack-kb-playwright).",
+        "Add a Japanese comment on the line immediately above each VRT test describing what it captures.",
     },
   },
   createOnce(context) {
