@@ -43,7 +43,6 @@ defaultTest:
   assert:
     - type: javascript
       metric: skill-used
-      # 測る SKILL を、この run の版で開いたか。入れてある SKILL や隣の run の写しを読んだ run は落とす
       value: context.metadata.skillsRead.includes(context.vars.skill) && context.metadata.foreignSkillReads.length === 0
     - type: select-best
       metric: preferred
