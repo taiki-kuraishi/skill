@@ -1,0 +1,8 @@
+---
+name: zz-probe-340
+description: dev-pod の skill が repo の変更に追従するかを確かめる試しの skill。目印 PROBE-340-A。どの作業でも使わない
+---
+
+# zz-probe-340
+
+試しの skill。目印: PROBE-340-A
