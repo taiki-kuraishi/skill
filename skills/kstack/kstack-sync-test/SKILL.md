@@ -5,4 +5,4 @@ description: dev-pod に SKILL が届くかを確かめるための一時的な 
 
 # kstack-sync-test
 
-配布の確かめ用（版 1）。
+配布の確かめ用（版 2）。
