@@ -97,7 +97,7 @@ export class Container {
     );
     // 受け手が先に終わったときの EPIPE は、失敗として終了コードに出るので、ここでは落とさない
     child.stdin.on("error", () => {});
-    // 渡す stdin が無ければ、空のまま閉じる
+    // Docker exec --interactive は stdin が閉じるまで終わらないので、渡すものが無くても閉じる
     (args.stdin ?? Readable.from([])).pipe(child.stdin);
     return promise;
   }
