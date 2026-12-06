@@ -7,7 +7,7 @@ ADD --chmod=755 --checksum=sha256:475506912c5973958ceafb8ccfb1a52ef0208a46eb37da
   https://github.com/can1357/oh-my-pi/releases/download/v19.4.1/omp-linux-x64 /usr/local/bin/omp
 # fixture は bun と mise の project で、bun の script を書いて確かめさせる依頼もある
 COPY --from=oven/bun:1.4.2-slim /usr/local/bin/bun /usr/local/bin/bun
-COPY --from=jdxcode/mise:2026.11.14 /usr/local/bin/mise /usr/local/bin/mise
+COPY --from=jdxcode/mise:2026.12.4 /usr/local/bin/mise /usr/local/bin/mise
 RUN useradd --create-home --shell /bin/bash dev
 USER dev
 WORKDIR /home/dev
