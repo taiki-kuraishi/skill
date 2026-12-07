@@ -1,0 +1,14 @@
+[skill-bench]
+description = "Compare kstack SKILLs at a base ref and in the working tree, or with SKILL subsets, on their promptfoo tests, running each agent in an isolated Docker container"
+dir = "{{config_root}}/evals"
+usage = '''
+flag "--base <ref>" help="今の版として比べる git の ref" default="origin/main"
+flag "--repeat <n>" help="各 test を provider ごとに走らせる回数" default="3"
+flag "--providers <labels>" help="比べる provider の label（カンマ区切り）。ablation-api などの test は all,domain,none を渡す" default="base,head"
+arg "<skill>..." help="test を回すディレクトリの名前（SKILL の名前か ablation-api など）"
+'''
+# ablation の oxlint の採点は build した自作ルールの plugin を読む
+run = [
+  "bun vp run @taiki-kuraishi/oxlint-config#build",
+  'BIFROST_VIRTUAL_KEY="$(cat ~/.config/bifrost/virtual-key)" BIFROST_BASE_URL="${BIFROST_BASE_URL:-http://bifrost.bifrost.svc.cluster.local:8080/v1}" bun run.ts',
+]

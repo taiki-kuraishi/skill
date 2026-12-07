@@ -20,10 +20,9 @@ SKILL を変えたら、PR を出す前に、変えた SKILL の test を回し�
 
 ```bash
 mise run skill-bench -- --base origin/main kstack-git
-mise run skill-bench -- --providers all,domain,none ablation-api
 ```
 
-表は test ごとに、`--providers` で選んだ provider（既定は base と head）の「合格 / skill-used / judge が選んだ数」を並べる。合格は、skill-used と select-best を除く assertion がすべて通った run の数。judge が選んだ数の和が回数より少ない test は、judge の答えが読めなかった回がある。ablation の指標（assertion ごとの点、所要時間、token）は、表の下に出る結果の JSON で読む。
+表は test ごとに、比べた provider の「合格 / skill-used / judge が選んだ数」を並べる。合格は、skill-used と select-best を除く assertion がすべて通った run の数。judge が選んだ数の和が回数より少ない test は、judge の答えが読めなかった回がある。ablation の指標（assertion ごとの点、所要時間、token）は、表の下に出る結果の JSON で読む。
 
 ## 測るときの約束
 

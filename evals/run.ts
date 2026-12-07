@@ -94,7 +94,6 @@ for (const result of results) {
   const row = rows.get(result.testCase.description) ?? {};
   const cell = row[result.provider.label] ?? { pass: 0, skillUsed: 0, preferred: 0, errors: 0 };
   const components = result.gradingResult?.componentResults ?? [];
-  // 合格は、skill-used と select-best を除く assertion がすべて通った run
   const own = components.filter(
     (component) => !["skill-used", "preferred"].includes(component.assertion?.metric ?? ""),
   );
