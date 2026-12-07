@@ -13,9 +13,9 @@
     "textWrap": "maintain"
   },
   "plugins": [
-    "npm:@dprint/markdown@0.29.0",
-    "npm:@dprint/toml@0.10.0",
-    "npm:@dprint/json@0.26.0",
+    "npm:@dprint/markdown@0.30.2",
+    "npm:@dprint/toml@0.11.2",
+    "npm:@dprint/json@0.28.2",
     "https://plugins.dprint.dev/g-plane/pretty_yaml-v0.6.0.wasm"
   ]
 }
