@@ -128,7 +128,7 @@ Good: フェーズごとに PR を出して URL を伝え、そのまま次の�
 
 merge は `kstack-git` の「PR を merge する」に従い、変えた path が repo の `.agents/autonomy/` の対象なら `kstack-autonomy` の「merge の前」を終えて merge し、対象でなければ user の明示の指示を待つ。
 
-PR の変更を含む依頼では、通知の完了条件を、依頼元が求める結果を merge と反映の後の状態で書く。別の session（worker）に任せるときは、その session の完了条件を依頼元が求める結果（merge と反映の後の状態）までにする。worker は merge できる状態で依頼元に報告して止まり、依頼元から merge の承認を受けたら、merge と merge の後の確認まで行って報告する。bot は依頼元の承認を、作業中の worker に `orca orchestration send --to dispatch:<その worker の dispatch id> --type handoff` で渡す。依頼元への完了の報告と、進捗の記録（Orca の Item など）を完了にする操作は、完了条件を自分で確かめた後（worker に任せたときは、merge の後の確認の報告を受けた後）か、依頼元が完了にしてよいと言ったときだけ行う。完了条件に依頼元の作業（merge、投稿など）が残っていれば、その作業を待っている状態にする。待ちにするときは、何が起きたら誰が何をするかを書き、依頼の一部を切り出したら元の記録にそう書く。autonomy の範囲で merge まで進めたときは、`kstack-autonomy` の「deploy の後」の判定を終えてから完了にする（「確認できない」が残ったら、その旨を添えて完了にする）。
+PR の変更を含む依頼では、通知の完了条件を、依頼元が求める結果を merge と反映の後の状態で書く。別の session（worker）に任せるときは、その session の完了条件を依頼元が求める結果（merge と反映の後の状態）までにする。worker は merge できる状態で依頼元に報告して止まり、依頼元から merge の承認を受けたら、merge と merge の後の確認まで行って報告する。bot は依頼元の承認を、報告して止まった worker の dispatch に `orca orchestration send --to dispatch:<id> --type handoff` で渡す。依頼元への完了の報告と、進捗の記録（Orca の Item など）を完了にする操作は、完了条件を自分で確かめた後（worker に任せたときは、merge の後の確認の報告を受けた後）か、依頼元が完了にしてよいと言ったときだけ行う。完了条件に依頼元の作業（merge、投稿など）が残っていれば、その作業を待っている状態にする。待ちにするときは、何が起きたら誰が何をするかを書き、依頼の一部を切り出したら元の記録にそう書く。autonomy の範囲で merge まで進めたときは、`kstack-autonomy` の「deploy の後」の判定を終えてから完了にする（「確認できない」が残ったら、その旨を添えて完了にする）。
 
 ```text
 Bad: 完了条件を「ログインの不具合を直す PR を出した」と書き、PR を出した時点で Item を完了にする
