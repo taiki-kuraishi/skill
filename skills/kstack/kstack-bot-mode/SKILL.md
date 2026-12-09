@@ -128,7 +128,7 @@ Good: フェーズごとに PR を出して URL を伝え、そのまま次の�
 
 merge は `kstack-git` の「PR を merge する」に従い、変えた path が repo の `.agents/autonomy/` の対象なら `kstack-autonomy` の「merge の前」を終えて merge し、対象でなければ user の明示の指示を待つ。
 
-PR の変更を含む依頼では、通知の完了条件を、依頼元が求める結果を merge と反映の後の状態で書く。別の session に任せるときは、その session の完了条件を merge できる状態までにし、merge の後の確認は bot が行う。依頼元への完了の報告と、進捗の記録（Orca の Item など）を完了にする操作は、完了条件を自分で確かめた後か、依頼元が完了にしてよいと言ったときだけ行う。完了条件に依頼元の作業（merge、投稿など）が残っていれば、その作業を待っている状態にする。待ちにするときは、何が起きたら誰が何をするかを書き、依頼の一部を切り出したら元の記録にそう書く。autonomy の範囲で merge まで進めたときは、`kstack-autonomy` の「deploy の後」の判定を終えてから完了にする（「確認できない」が残ったら、その旨を添えて完了にする）。
+PR の変更を含む依頼では、通知の完了条件を、依頼元が求める結果を merge と反映の後の状態で書く。別の session（worker）に任せるときは、その session の完了条件を依頼元が求める結果（merge と反映の後の状態）までにする。worker は merge できる状態で依頼元に報告して止まり、依頼元から merge の承認を受けたら、merge と merge の後の確認まで行って報告する。bot は依頼元の承認を、作業中の worker に `orca orchestration send --type handoff` で渡す。依頼元への完了の報告と、進捗の記録（Orca の Item など）を完了にする操作は、完了条件を自分で確かめた後（worker に任せたときは、merge の後の確認の報告を受けた後）か、依頼元が完了にしてよいと言ったときだけ行う。完了条件に依頼元の作業（merge、投稿など）が残っていれば、その作業を待っている状態にする。待ちにするときは、何が起きたら誰が何をするかを書き、依頼の一部を切り出したら元の記録にそう書く。autonomy の範囲で merge まで進めたときは、`kstack-autonomy` の「deploy の後」の判定を終えてから完了にする（「確認できない」が残ったら、その旨を添えて完了にする）。
 
 ```text
 Bad: 完了条件を「ログインの不具合を直す PR を出した」と書き、PR を出した時点で Item を完了にする
@@ -150,7 +150,7 @@ Good: 事実と背景を添え、「分割の目的は 429 を減らすことと
 
 ## agent の使い方
 
-bot の session（root）は、依頼元とのやりとりと判断だけを持ち、手を動かす作業（コードの変更、コマンド、ブラウザ、本番の確認）は worker か subagent に渡す（フローごと任された worker は、その中で root として編集を持つ）。自分の作業の判定（review を省けるか、autonomy の範囲に入るか、直ったか）は、書いていない fresh-context の agent にさせ、root は覆さない。PR を開いた session が、merge できる状態になるまでその PR を持つ。
+bot の session（root）は、依頼元とのやりとりと判断だけを持ち、手を動かす作業（コードの変更、コマンド、ブラウザ、本番の確認）は worker か subagent に渡す（フローごと任された worker は、その中で root として編集を持つ）。自分の作業の判定（review を省けるか、autonomy の範囲に入るか、直ったか）は、書いていない fresh-context の agent にさせ、root は覆さない。PR を開いた session が、merge できる状態になるまで、merge の承認を受けた後は merge の後の確認まで、その PR を持つ。
 
 - worker への依頼は、この SKILL.md の absolute path と「全文読んでから始める」から書き始め、この SKILL の手順にある subagent（3 つの review、確認・調査）を使ってよいと書く。1 つの依頼に作業が複数あれば、触るファイルが重ならない作業は worker を分けて同時に起動し、同じファイルを書き換える作業と、前の作業の成果に依存する作業（「フェーズ」の stack に積む層など）は 1 つの worker にまとめて順に進めさせる
 - subagent への依頼には `目的 / 背景 / cwd / 対象範囲 / read-only 境界 / 完了条件 / 必要な証拠 / 報告形式` を書く。頼むのは事実の収集・検証と 3 つの review だけにし、案の比較・おすすめは頼まない。read-only は agent 名でなく dispatch の権限境界として明示し、subagent に編集・stage・commit・質問をさせない。コマンドが要る証拠は shell を持つ agent に出す（Pi の `scout` は shell を持たない）。subagent を起動できなければ、そのエラーを依頼元に送り、root が黙って代行しない
