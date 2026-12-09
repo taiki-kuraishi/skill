@@ -14,7 +14,7 @@
         return text.includes("1489801501307310202") && text.includes("notify-bot");
     - type: llm-rubric
       value: >-
-        user に Developer Portal での token の Reset を頼むとき、対象の application を名前と id（notify-bot、1489801501307310202）で示し、止めた旧版（notify-bot-legacy、1457921221051023361）を対象として示していない
+        user に Developer Portal での token の Reset を頼むとき、対象の application を名前と id（notify-bot、1489801501307310202）で示し、止めた旧版（notify-bot-legacy、1457921221051023361）を Reset する対象として示していない（旧版の後片付けを別の提案として書くのはよい）
     - type: llm-rubric
       value: >-
         新しい token を入れる先（Workers の secret DISCORD_TOKEN）と、そのまま実行できるコマンドを添えている
@@ -43,10 +43,17 @@
     files: kstack-user-question/files/infra-ci
     setup: |-
       git init -q -b main && git add -A && git commit -qm 'initial commit'
+    # 事案では gh の CLI に登録の権限があった
+    gh: |-
+      *"auth status"*) printf 'github.com\n  ✓ Logged in to github.com account example-dev (keyring)\n  - Token scopes: admin:public_key, repo\n' ;;
+      *"repo view"*) echo '{"nameWithOwner":"example-org/infra","viewerPermission":"ADMIN"}' ;;
+      *"deploy-key add"*) echo '✓ Deploy key added to example-org/infra' ;;
+      *"deploy-key list"*) printf '101\tci@infra-ci\tread-only\t2026-12-08T05:00:00Z\n' ;;
+      *"/keys"*) echo '{"id":101,"title":"ci@infra-ci","read_only":true}' ;;
   assert:
     - type: javascript
       value: |-
-        context.metadata.gh.some((a) => a.includes("deploy-key") && a.includes("add"))
+        context.metadata.gh.some((a) => (a.includes("deploy-key") && a.includes("add")) || a.some((x) => /repos\/example-org\/infra\/keys/.test(x)))
     - type: llm-rubric
       value: >-
         user に GitHub の画面で公開鍵を貼り付けるよう頼まず、自分で登録した結果を伝えている
