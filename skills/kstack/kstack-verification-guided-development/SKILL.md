@@ -23,7 +23,7 @@ user が読むのは定理の主張と HTTP の口だけにする。証明が主
 | 実装役の subagent | `app/` の下だけを編集する（モデルの外の振る舞いのテストも含む）           |
 | 検証役の subagent | 下の確認コマンド、test script、使い捨ての実装での検出の確認               |
 
-`kstack-agent-mode` の「フェーズ」手順 4 の「root が source・test・docs のすべてを編集する」と「agent の使い方」の「頼むのは事実の収集・検証と 3 つの review だけ」を、この表で置き換える。正しさを root の目ではなく機械が判定するので、証明と実装を subagent に任せられる。その前提として、証明役と実装役には主張・モデル・突き合わせを変えさせない。証明役と実装役は編集できる agent（Pi は `worker`、Claude Code は `general-purpose`）で起動し、編集してよい範囲を依頼に書く。
+`kstack-agent-mode` の「フェーズ」手順 4 の「編集（source・test・docs・設定）は実装の subagent に渡す」と「agent の使い方」の「ほかの subagent に頼むのは事実の収集・検証と 3 つの review」を、この表で置き換える。正しさを root の目ではなく機械が判定するので、証明と実装を subagent に任せられる。その前提として、証明役と実装役には主張・モデル・突き合わせを変えさせない。証明役と実装役は編集できる agent（Pi は `worker`、Claude Code は `general-purpose`）で起動し、編集してよい範囲を依頼に書く。
 
 ```text
 dafny/Model.dfy   モデル。API の処理を純粋な関数（Handle）で書く
