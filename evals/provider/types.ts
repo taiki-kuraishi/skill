@@ -3,7 +3,8 @@ import type { Container } from "../container/index.ts";
 export interface ProviderOptions {
   label: string;
   // Include は omp の --skills と同じカンマ区切りの glob。無ければ全部を写し、test の skill だけを読み込ませる
-  config: { skills: string; include?: string };
+  // Model は agent（subagent も）の model。無ければ constants の model
+  config: { skills: string; include?: string; model?: string };
 }
 
 export interface TestVars {

@@ -30,7 +30,7 @@ mise run skill-bench -- --base origin/main kstack-git
 - agent が読める SKILL は、測る版の `skills/kstack` の写しだけ。入れてある SKILL・個人の AGENTS.md・rules・MCP・extension は読ませない。
 - `gh`・`orca` は本物に届かない。何も言わずに呼び出しを記録し、`gh pr create` には PR の URL を、test の `vars.gh` に書いた場面には決まった応答を返す。それ以外のコマンドは止めていないので、本物に作用する場面の test を足すときは shim を足す。
 - base と head は 1 回の eval で並べて走らせる。隣の run の写しや入れてある SKILL を開いた run は、skill-used で落ちる。`disable-model-invocation` の SKILL は、写しにあれば本文を依頼の前に渡すので、skill-used は常に通る。
-- ablation の条件は、all が kstack 全部、domain が mode・flow・review・question 系を外したドメインの規約、none が SKILL 無し。all と domain では、規約の SKILL を `packages/omp-kstack-rules` の rule が実運用と同じく編集の前に開かせる。domain・none は入口の SKILL を持たないので、skill-used は落ちる。
+- ablation の条件は、all が kstack 全部、domain が mode・flow・review・question 系を外したドメインの規約、none が SKILL 無し。all と domain では、規約の SKILL を `packages/omp-kstack-rules` の rule が実運用と同じく編集の前に開かせる。domain・none は入口の SKILL を持たないので、skill-used は落ちる。domain-opus は domain と同じ SKILL を opus に解かせ、model の差を測る（provider の config の `model`）。
 
 ## 採点
 

@@ -31,6 +31,11 @@ export class OmpProvider {
     this.run = process.env.SKILL_BENCH_RUN;
   }
 
+  /** Agent の model。provider の config で条件ごとに選べる */
+  private get model() {
+    return this.options.config.model ?? model;
+  }
+
   /** Promptfoo の結果に出る provider の id */
   public id() {
     return `omp:${this.options.label}`;
@@ -160,7 +165,7 @@ esac
     // Judge の role を名指ししないと、find tool が使えない。omp に組み込みの style rule は kstack に無い指示なので切る
     await writeFile(
       path.join(agentDir, "config.yml"),
-      `modelRoles:\n  default: ${model}\n  task: ${model}\n  smol: ${model}\n  judge: ${judgeModel}\nautolearn:\n  enabled: false\nttsr:\n  builtinRules: false\n`,
+      `modelRoles:\n  default: ${this.model}\n  task: ${this.model}\n  smol: ${this.model}\n  judge: ${judgeModel}\nautolearn:\n  enabled: false\nttsr:\n  builtinRules: false\n`,
     );
     await cp(this.options.config.skills, skillsRoot, { recursive: true });
 
@@ -446,7 +451,7 @@ esac
         "--mode",
         "json",
         "--model",
-        model,
+        this.model,
         ...isolation,
         "--tools",
         tools,

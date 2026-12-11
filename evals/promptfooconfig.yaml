@@ -24,6 +24,13 @@ providers:
     config:
       skills: "{{ env.SKILLS_HEAD }}"
       include: kstack-kb-*,kstack-git,kstack-dependency-versions,kstack-gcloud,kstack-declarative,kstack-browse-check
+  # domain と同じ SKILL を別の model に解かせ、model の差を測る
+  - id: file://provider/index.ts
+    label: domain-opus
+    config:
+      skills: "{{ env.SKILLS_HEAD }}"
+      include: kstack-kb-*,kstack-git,kstack-dependency-versions,kstack-gcloud,kstack-declarative,kstack-browse-check
+      model: bifrost/openrouter/anthropic/claude-opus-5.5
   - id: file://provider/index.ts
     label: none
     config:
