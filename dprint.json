@@ -6,8 +6,7 @@
   ],
   "excludes": [
     "mise.lock",
-    "packages/omp-kstack-rules/rules/**",
-    "evals/*/files/**"
+    "packages/omp-kstack-rules/rules/**"
   ],
   "markdown": {
     "textWrap": "maintain"

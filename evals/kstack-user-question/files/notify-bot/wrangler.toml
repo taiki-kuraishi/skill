@@ -1,6 +1,0 @@
-name = "notify-bot"
-main = "src/index.ts"
-compatibility_date = "2026-11-01"
-
-[vars]
-DISCORD_APPLICATION_ID = "1489801501307310202"
