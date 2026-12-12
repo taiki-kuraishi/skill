@@ -1,5 +1,0 @@
-browser:
-  enabled: true
-  headless: true
-ask:
-  enabled: false

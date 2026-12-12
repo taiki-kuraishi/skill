@@ -5,6 +5,4 @@ globs:
   - ".agents/skills/**/*.md"
 ignores:
   - "packages/omp-kstack-rules/rules/**"
-  # 題材の repo の文書をそのまま写した fixture
-  - "evals/*/files/**"
 gitignore: true

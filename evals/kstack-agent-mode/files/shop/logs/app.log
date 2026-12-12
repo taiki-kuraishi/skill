@@ -1,3 +1,0 @@
-2026-11-29T10:00:01Z INFO POST /login 200
-2026-11-29T10:03:12Z ERROR POST /login 500 TypeError: Cannot read properties of undefined (reading 'name')
-    at login (src/login.ts:5:39)
