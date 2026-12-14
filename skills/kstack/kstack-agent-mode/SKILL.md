@@ -91,7 +91,7 @@ Good: 「目的: PR #12 の CI を通す。背景: merge できない。完了�
    - TypeScript（.ts・.tsx）を書く — `kstack-kb-typescript`
    - Vite の env・alias・vite.config を設定する — `kstack-kb-vite`
    - Vite+ の run.tasks・vp/vpr・CI のコマンドを設定する — `kstack-kb-vite-plus`
-5. 実装が終わったら gate（`kstack-review-request` の user review）に初めて出す前に 1 回だけ、`kstack-skill-review`・`kstack-drift-review`・`ponytail-review`（以下「3 つの review」）のうち要るものを使う subagent に、フェーズで変えたファイルと範囲を示して並行に review させる。コードか設定を変えたら skill-review と ponytail-review を、文書（README・AGENTS.md・docs/ など）か外部仕様（API・CLI・コマンド・設定・ディレクトリ構成など、文書と食い違い得る契約）を変えたときだけ drift-review も含める。設計判断を伴わない軽微な変更（依存更新・typo・1 ファイル数行の機械的修正）は 3 つの review を省き、gate の `検証と証拠` にその旨を 1 行書く。root は 3 つの SKILL.md を開かず、SKILL を呼べない subagent には path を渡し、報告はその SKILL の形式にさせる。直す点は root が書いて新しい実装の subagent に渡す。drift-review の指摘は文書と実装のどちらに合わせるかをフェーズの要件で決め（決まらなければ gate で聞く）、古い文書は手順 3 の文書のフェーズに回す。合意した要件を削る・既存パターンから外れる指摘は直さずに gate で聞く。直さない指摘と `ponytail-review` が環境に無いことは、理由を gate の `未解決事項` に書く。直して挙動が変わり得るなら、検証を subagent に出し直す
+5. 実装が終わったら gate（`kstack-review-request` の user review）に初めて出す前に 1 回だけ、`kstack-skill-review`・`kstack-drift-review`・`ponytail-review`（以下「3 つの review」）のうち要るものを使う subagent に、フェーズで変えたファイルと範囲を示して並行に review させる。コードか設定を変えたら skill-review と ponytail-review を、文書（README・AGENTS.md・docs/ など）か外部仕様（API・CLI・コマンド・設定・ディレクトリ構成など、文書と食い違い得る契約）を変えたときだけ drift-review も含める。変更が lockfile・依存バージョンの更新・typo だけで成るときは、省けるかを判定する subagent を挟まずにそのまま 3 つの review を省き（user review を省けるかは `kstack-review-exemption` の判定のまま）、gate の `検証と証拠` にその旨を 1 行書く。それ以外のコード・設定・文書の変更は、行数にかかわらず 3 つの review を回す。root は 3 つの SKILL.md を開かず、SKILL を呼べない subagent には path を渡し、報告はその SKILL の形式にさせる。直す点は root が書いて新しい実装の subagent に渡す。drift-review の指摘は文書と実装のどちらに合わせるかをフェーズの要件で決め（決まらなければ gate で聞く）、古い文書は手順 3 の文書のフェーズに回す。合意した要件を削る・既存パターンから外れる指摘は直さずに gate で聞く。直さない指摘と `ponytail-review` が環境に無いことは、理由を gate の `未解決事項` に書く。直して挙動が変わり得るなら、検証を subagent に出し直す
 6. `kstack-review-exemption` の判定がすべて「満たす」なら、user review を開かずに手順 7 へ進む。そうでなければ、`kstack-review-request` で現在のフェーズの未 commit の差分（`HEAD` 基点、開始前の差分は分けて示す）を user に review してもらい、承認まで止まる。UI が変わるフェーズは、コード review の前に root が dev server を起動して live review を回す（live で確かめることが無ければ省き、理由を `未解決事項` に書く）。3 つの review で直したことは `検証と証拠` に書く。指摘は同じフェーズで直して gate に戻り、3 つの review は回し直さない。直して挙動が変わり得るなら、検証を subagent に出し直す
 7. 現在のフェーズの変更だけを stage し、`kstack-git` の「commit の書き方」で commit する（承認を commit の許可とみなす）。default branch なら、最初の commit の前に `kstack-git` の「PR の作り方」手順 1 の形で topic branch を切る。commit したら、分かったことで一覧を直して手順 2 に戻り、一覧に残りが無ければ終わる
 8. push・PR・merge は、user の明示の指示か、選んだ playbook の手順にあるときだけ行う。ただし merge は、変えた path が repo の `.agents/autonomy/` の対象なら `kstack-autonomy` の「merge の前」に従って行い、「deploy の後」の判定を終えてから返答する
@@ -126,7 +126,7 @@ Good: 書く前に止め、「スキーマの内部構造に依存する / カ�
 ほかの subagent への依頼には `目的 / 背景 / cwd / 対象範囲 / read-only 境界 / 完了条件 / 必要な証拠 / 報告形式` を書く。実装の subagent への依頼は「フェーズ」手順 4 の形で書く。ほかの subagent に頼むのは事実の収集・検証と 3 つの review で、案の比較・おすすめは root が行う。read-only は agent 名でなく dispatch の権限境界として明示し、stage・commit・user への質問は root が持つ。コマンドが要る証拠は shell を持つ agent に出す（Pi の `scout` は shell を持たない）。subagent を起動できなければ、そのエラーを user に示し、root が黙って代行しない。user review を省けるかの判定は、`kstack-review-exemption` のとおり fresh-context の subagent に決めさせ、root は自分で判定しない。
 
 ```text
-Bad: 「src/api のテストを流して」とだけ頼む / review を省けるかを root が自分で決める / 案の比較を subagent に任せ、おすすめを受け取る
+Bad: 「src/api のテストを流して」とだけ頼む / user review を省けるかを root が自分で決める / 案の比較を subagent に任せ、おすすめを受け取る
 Good: 「目的: 期限切れ token の 500 を直す。背景: ログインし直せない user が出ている。完了条件: test/auth.test.ts の再現が通る。…」と頼み、比べて決めるのは root が行う
 ```
 
