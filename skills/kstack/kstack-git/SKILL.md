@@ -112,7 +112,7 @@ stack は、merge する PR（指示があればその PR、autonomy で進む�
 
 ```text
 Bad: user review が承認された / PR を作ってと言われた → そのまま gh pr merge / autonomy の範囲なので、書いた本人が範囲を判定し動作確認を流して merge / merge の承認の後に commit を足して push し、そのまま merge / update-branch の直後、新しい commit の CI を待たずに merge
-Good: PR の URL を伝えて merge の指示を待ち、指示が来たら CI と approve を確かめてから merge。autonomy の範囲にある PR は、書いていない agent の範囲の判定と動作確認を受けてから merge。承認の後に差分を変えたら、変わった差分と PR の URL を示して承認を取り直し、新しい commit の CI と approve を確かめてから merge
+Good: PR の URL を伝えて merge の指示を待ち、指示が来たら CI と approve を確かめてから merge。autonomy の範囲にある PR は、書いていない agent の範囲の判定と動作確認を受けてから merge。承認の後に差分を変えたら、user の指示で進むときは変わった差分と PR の URL を示して承認を取り直し、autonomy で進むときは「merge の前」を手順 1 からやり直し、新しい commit の CI と approve を確かめてから merge
 ```
 
 なぜ: repo によっては merge の前に approve が要る。review の承認や PR 作成の指示は merge の許可ではなく、確かめずに merge すると branch protection を迂回するか、user が merge のタイミングを選べなくなる。承認は見せた差分に対するもので、後から変えた差分は誰も確かめていない。autonomy ファイルは、user がタイミングを選ぶ代わりに「どこまでなら進めてよいか」を先に決めたもので、動作確認と rollback が書かれているファイルでだけ使う。
