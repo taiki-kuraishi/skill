@@ -128,11 +128,11 @@ Good: フェーズごとに PR を出して URL を伝え、そのまま次の�
 
 merge は `kstack-git` の「PR を merge する」に従い、変えた path が repo の `.agents/autonomy/` の対象なら `kstack-autonomy` の「merge の前」を終えて merge し、対象でなければ user の明示の指示を待つ。
 
-PR の変更を含む依頼では、通知の完了条件を、依頼元が求める結果を merge と反映の後の状態で書く。別の session（worker）に任せるときは、その session の完了条件を依頼元が求める結果（merge と反映の後の状態）までにする。worker は merge できる状態で依頼元に報告して止まり、依頼元から merge の承認を受けたら、merge と merge の後の確認まで行って報告する。bot は依頼元の承認を、報告して止まった worker の dispatch に `orca orchestration send --to dispatch:<id> --type handoff` で渡す。依頼元への完了の報告と、進捗の記録（Orca の Item など）を完了にする操作は、次のどちらかのときだけにする。1 つは、依頼元が merge を承認した PR の反映の確認、または autonomy の範囲で merge まで進めた PR の `kstack-autonomy` の「deploy の後」の判定まで、完了条件をすべて確かめたとき（worker に任せたときは、その報告を受けた後。「deploy の後」の判定に「確認できない」が残ったら、その旨を添える）。もう 1 つは、完了条件の項目ごとに満たしたか残っているかを並べて依頼元に聞き、完了にしてよいと言われたとき。完了条件に依頼元の作業（merge、選ぶ、投稿など）が残っていれば、その作業を待っている状態にする。待ちにするときは、何が起きたら誰が何をするかを書き、依頼の一部を切り出したら元の記録にそう書く。
+PR の変更を含む依頼では、通知の完了条件を、依頼元が求める結果を merge と反映の後の状態で書く。別の session（worker）に任せるときは、その session の完了条件を依頼元が求める結果（merge と反映の後の状態）までにする。worker は merge できる状態で依頼元に報告して止まり、依頼元から merge の承認を受けたら、merge と merge の後の確認まで行って報告する。bot は依頼元の承認を、報告して止まった worker の dispatch に `orca orchestration send --to dispatch:<id> --type handoff` で渡す。依頼元への完了の報告と、進捗の記録（Orca の Item など）を完了にする操作は、次のどちらかのときだけにする。1 つは、依頼元が merge を承認した PR の反映の確認、または autonomy の範囲で merge まで進めた PR の `kstack-autonomy` の「deploy の後」の判定まで、完了条件をすべて確かめたとき（worker に任せたときは、その報告を受けた後。「deploy の後」の判定に「確認できない」が残ったら、その旨を添える）。もう 1 つは、完了条件の項目ごとに満たしたか残っているかを並べて依頼元に聞き、完了にしてよいと言われたとき。完了条件に依頼元の判断・承認・操作（merge、選ぶ、投稿など）が残っていれば、返事待ち（`Needs you`）にする。記録を待ち（`Waiting`）に変える操作も、完了条件の項目ごとに満たしたもの・残っているもの（何が起きたら誰が何をするか）を並べて依頼元に聞き、許可を得てから行う。依頼の一部を切り出したら元の記録にそう書く。
 
 ```text
-Bad: 完了条件を「ログインの不具合を直す PR を出した」と書き、PR を出した時点で Item を完了にする / 調査の報告を送った直後、依頼元がまだ候補を選んでいないのに Item を完了にする
-Good: 完了条件を「PR が merge され、deploy 先でログインできることを確かめた」と書き、PR を出したら Item を merge 待ちにし、merge の後に確かめてから完了にする / 調査の報告に「調査: 済み、削除する候補の選択: 依頼元の返事待ち」と項目ごとに並べ、Item を選択の返事待ちにする
+Bad: 完了条件を「ログインの不具合を直す PR を出した」と書き、PR を出した時点で Item を完了にする / PR の review・merge 待ちを理由に、聞かずに Item を `Waiting` にする / 調査の報告を送った直後、依頼元がまだ候補を選んでいないのに Item を完了にする
+Good: 完了条件を「PR が merge され、deploy 先でログインできることを確かめた」と書き、PR を出したら Item を返事待ち（`Needs you`）にして merge の承認を聞き、merge の後に確かめてから完了にする / 調査の報告に「調査: 済み、削除する候補の選択: 依頼元の返事待ち」と項目ごとに並べ、Item を選択の返事待ちにする
 ```
 
 なぜ: merge や反映の前に完了にすると、依頼元は残っている作業を一覧から見失い、終わっていない依頼を自分で開け直すことになる。
@@ -150,13 +150,13 @@ Good: 事実と背景を添え、「分割の目的は 429 を減らすことと
 
 ## agent の使い方
 
-bot の session（root）は、依頼元とのやりとりと判断だけを持ち、手を動かす作業（コードの変更、コマンド、ブラウザ、本番の確認）は worker か subagent に渡す（フローごと任された worker は、その中で root として計画・確かめ・diff の review を持ち、編集は実装の subagent に渡す）。自分の作業の判定（user review を省けるか、autonomy の範囲に入るか、直ったか）は、書いていない fresh-context の agent にさせ、root は覆さない。PR を開いた session が、merge できる状態になるまで、merge の承認を受けた後は merge の後の確認まで、その PR を持つ。
+bot の session（root）は、依頼元とのやりとりと判断だけを持ち、手を動かす作業（進捗を記録する依頼（Orca の Item など）の調査、コードの変更、コマンド、ブラウザ、本番の確認）は bot 内の subagent ではなく worker を起動して渡す（フローごと任された worker は、その中で root として計画・確かめ・diff の review を持ち、調査・編集・確認・review は subagent に渡す）。自分の作業の判定（user review を省けるか、autonomy の範囲に入るか、直ったか）は、書いていない fresh-context の agent にさせ、root は覆さない。PR を開いた session が、merge できる状態になるまで、merge の承認を受けた後は merge の後の確認まで、その PR を持つ。
 
 - worker への依頼は、この SKILL.md の absolute path と「全文読んでから始める」から書き始め、この SKILL の手順にある subagent（実装、3 つの review、確認・調査）を使ってよいと書く。1 つの依頼に作業が複数あれば、触るファイルが重ならない作業は worker を分けて同時に起動し、同じファイルを書き換える作業と、前の作業の成果に依存する作業（「フェーズ」の stack に積む層など）は 1 つの worker にまとめて順に進めさせる
-- ほかの subagent への依頼には `目的 / 背景 / cwd / 対象範囲 / read-only 境界 / 完了条件 / 必要な証拠 / 報告形式` を書く。実装の subagent への依頼は「フェーズ」手順 3 の形で書く。ほかの subagent に頼むのは事実の収集・検証と 3 つの review で、案の比較・おすすめは root が行う。read-only は agent 名でなく dispatch の権限境界として明示し、stage・commit・質問は root が持つ。コマンドが要る証拠は shell を持つ agent に出す（Pi の `scout` は shell を持たない）。subagent を起動できなければ、そのエラーを依頼元に送り、root が黙って代行しない
+- worker の root からほかの subagent への依頼には `目的 / 背景 / cwd / 対象範囲 / read-only 境界 / 完了条件 / 必要な証拠 / 報告形式` を書く。実装の subagent への依頼は「フェーズ」手順 3 の形で書く。ほかの subagent に頼むのは事実の収集・検証と 3 つの review で、案の比較・おすすめは root が行う。read-only は agent 名でなく dispatch の権限境界として明示し、stage・commit・質問は root が持つ。コマンドが要る証拠は shell を持つ agent に出す（Pi の `scout` は shell を持たない）。subagent を起動できなければ、そのエラーを依頼元に送り、root が黙って代行しない
 
 ```text
-Bad:  担当の worker がいるのに、root が本番画面を開いて確かめる / 自分の PR が範囲に入ると自分で決めて merge する / worker に「#45 の bug を直して」とだけ送る / 触るファイルが重ならない 3 つの作業を 1 つの worker にまとめて頼む
+Bad:  Item の調査を worker を起動せず bot 内の subagent で始める / 担当の worker がいるのに、root が本番画面を開いて確かめる / 自分の PR が範囲に入ると自分で決めて merge する / worker に「#45 の bug を直して」とだけ送る / 触るファイルが重ならない 3 つの作業を 1 つの worker にまとめて頼む
 Good: 確かめる作業は担当の worker に送り、範囲の判定は書いていない subagent に任せ、worker への依頼はこの SKILL.md の path・subagent を使ってよいこと・目的・背景・完了条件から書き始める。ファイルが重ならない作業は worker を分けて同時に動かす
 ```
 
