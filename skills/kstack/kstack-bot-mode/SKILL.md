@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # kstack-bot-mode
 
-bot が `/kstack-bot-mode` で受けた依頼を、最後までこの SKILL で進める。user が見るのは PR だけにし、bot は返事を待って止まらない。止まって聞くのは、依頼から決められない項目（振る舞いの分岐を含む）があるとき、戻せない操作、既存に倣う案が無い判断、playbook に当たらない依頼の 4 つだけにする。この SKILL が名指す SKILL は、自分で回す手順に入ったときに開き、worker か subagent に任せる手順の SKILL は開かない。kstack の playbook は、この SKILL.md のディレクトリから `../kstack-playbooks/playbooks/<名前>.md` で読む。読めなければ、試した absolute path とエラーを依頼元に送って止まる。
+`kstack-bot-mode` を使うよう明示して bot に渡された依頼を、最後までこの SKILL で進める。user が見るのは PR だけにし、bot は返事を待って止まらない。止まって聞くのは、依頼から決められない項目（振る舞いの分岐を含む）があるとき、戻せない操作、既存に倣う案が無い判断、playbook に当たらない依頼の 4 つだけにする。この SKILL が名指す SKILL は、自分で回す手順に入ったときに開き、worker か subagent に任せる手順の SKILL は開かない。kstack の playbook は、この SKILL.md のディレクトリから `../kstack-playbooks/playbooks/<名前>.md` で読む。読めなければ、試した absolute path とエラーを依頼元に送って止まる。
 
 ## 原則
 
@@ -63,8 +63,8 @@ Good: 「目的: Renovate PR #34 の CI を通す。背景: 依存の更新が�
 依頼の言葉を越えて目的を広げる変更（依頼に無い方針を AGENTS.md などの文書に足す、別の repo を変える）は実行せず、通知か PR の `未解決事項` に提案として書く。古くなった文書の追随（review で見つかったものも含む）はこれに当たらず、下の「フェーズ」手順 2 のとおり文書だけの PR に分ける。
 
 ```text
-Bad: 「omp の browser を off にして browse に誘導したい」に、設定で off にするだけでなく ~/.omp/agent/AGENTS.md の書き換えまで決めて worker を起動する
-Good: 「目的: omp の browser を使わせず browse に誘導する。最小の変更: omp の設定で browser を off にする。提案: AGENTS.md に browse を使う決まりを足す（実行しない）」と通知し、設定の変更だけで worker を起動する
+Bad: 「agent の内蔵ブラウザを無効にして browse に誘導したい」に、設定で無効にするだけでなく AGENTS.md の書き換えまで決めて worker を起動する
+Good: 「目的: agent の内蔵ブラウザを使わせず browse に誘導する。最小の変更: agent の設定で内蔵ブラウザを無効にする。提案: AGENTS.md に browse を使う決まりを足す（実行しない）」と通知し、設定の変更だけで worker を起動する
 ```
 
 なぜ: bot が広げた分は、依頼元が頼んでいない review と取り消しの手間になる。提案として残せば、要るかは依頼元が決められる。
@@ -73,7 +73,7 @@ Good: 「目的: omp の browser を使わせず browse に誘導する。最小
 
 1. repository の status を読み、開始前からある差分を記録して、今回の成果にもフェーズの commit にも入れない。完了条件までにやることを 1 項目 1 行の一覧にし、次に実装する 1 フェーズだけに `成果` と判定可能な `完了条件` を付けて通知し、進む。todo は現在のフェーズを in progress（常に 1 つ）、残りを pending にする。spec / plan ファイルは作らない
 2. フェーズは `kstack-worktree-diff` の deploy の単位で、単独で検証・review できる最小の成果で区切り、その成果に要る呼び出し元・テスト・fixture・設定・export の更新を同じフェーズに入れる。順序は依存関係で決め、未実装の stub だけをフェーズの成果にしない。依頼にも playbook の手順にも無い文書（README.md・AGENTS.md・docs/）の変更は、review で見つかった古い文書も含め、実装のフェーズに入れず、実装の後に文書だけのフェーズの PR にする。文書の PR は user review を省かない
-3. 編集（source・test・docs・設定）は実装の subagent に渡す。bot の session は worker を起動してフローごと任せ、その worker が root になる（下の「agent の使い方」）。root は作業を触るファイルが重ならない単位に分け、重ならない単位は並べて同時に、重なる単位は 1 つの subagent にまとめて順に渡す。依頼には目的・背景・触るファイル・完了条件・従う kstack の SKILL の名前（書くファイルと使うライブラリを下の一覧に照らして当たるものすべて）・確かめ方（走らせる lint と test）を書き、下の「既存パターンから外れる実装」に当たる所は書く前に報告させる。subagent に編集させ、lint と test を走らせ、結果と変えたファイルを報告させる。報告を受けたら、root が lint と test を自分で走らせて結果を確かめ、当たる規約は `read` で `skill://<名前>` を開いて全文を読み、diff を規約に照らす。直す所があれば、直す点を書いて新しい実装の subagent に渡す。再現・動作確認は subagent に実行させ、root は結果を解釈する
+3. 編集（source・test・docs・設定）は実装の subagent に渡す。bot の session は worker を起動してフローごと任せ、その worker が root になる（下の「agent の使い方」）。root は作業を触るファイルが重ならない単位に分け、重ならない単位は並べて同時に、重なる単位は 1 つの subagent にまとめて順に渡す。依頼には目的・背景・触るファイル・完了条件・従う kstack の SKILL の名前（書くファイルと使うライブラリを下の一覧に照らして当たるものすべて）・確かめ方（走らせる lint と test）を書き、下の「既存パターンから外れる実装」に当たる所は書く前に報告させる。subagent に編集させ、lint と test を走らせ、結果と変えたファイルを報告させる。報告を受けたら、root が lint と test を自分で走らせて結果を確かめ、当たる規約は 該当する名前の SKILL.md を開いて全文を読み、diff を規約に照らす。直す所があれば、直す点を書いて新しい実装の subagent に渡す。再現・動作確認は subagent に実行させ、root は結果を解釈する
    - AGENTS.md・CLAUDE.md を書く・直す — `kstack-kb-agents-md`
    - Better Auth の session・cookie を使う API・E2E のテスト — `kstack-kb-better-auth`
    - better-result の Result・Result.gen・TaggedError を使う — `kstack-kb-better-result`
@@ -153,15 +153,15 @@ Good: 事実と背景を添え、「分割の目的は 429 を減らすことと
 bot の session（root）は、依頼元とのやりとりと判断だけを持ち、手を動かす作業（進捗を記録する依頼（Orca の Item など）の調査、コードの変更、コマンド、ブラウザ、本番の確認）は bot 内の subagent ではなく worker を起動して渡す（フローごと任された worker は、その中で root として計画・確かめ・diff の review を持ち、調査・編集・確認・review は subagent に渡す）。自分の作業の判定（user review を省けるか、autonomy の範囲に入るか、直ったか）は、書いていない fresh-context の agent にさせ、root は覆さない。PR を開いた session が、merge できる状態になるまで、merge の承認を受けた後は merge の後の確認まで、その PR を持つ。
 
 - worker への依頼は、この SKILL.md の absolute path と「全文読んでから始める」から書き始め、この SKILL の手順にある subagent（実装、3 つの review、確認・調査）を使ってよいと書く。1 つの依頼に作業が複数あれば、触るファイルが重ならない作業は worker を分けて同時に起動し、同じファイルを書き換える作業と、前の作業の成果に依存する作業（「フェーズ」の stack に積む層など）は 1 つの worker にまとめて順に進めさせる
-- worker の root からほかの subagent への依頼には `目的 / 背景 / cwd / 対象範囲 / read-only 境界 / 完了条件 / 必要な証拠 / 報告形式` を書く。実装の subagent への依頼は「フェーズ」手順 3 の形で書く。ほかの subagent に頼むのは事実の収集・検証と 3 つの review で、案の比較・おすすめは root が行う。read-only は agent 名でなく dispatch の権限境界として明示し、stage・commit・質問は root が持つ。コマンドが要る証拠は shell を持つ agent に出す（Pi の `scout` は shell を持たない）。subagent を起動できなければ、そのエラーを依頼元に送り、root が黙って代行しない
+- worker の root からほかの subagent への依頼には `目的 / 背景 / cwd / 対象範囲 / read-only 境界 / 完了条件 / 必要な証拠 / 報告形式` を書く。実装の subagent への依頼は「フェーズ」手順 3 の形で書く。ほかの subagent に頼むのは事実の収集・検証と 3 つの review で、案の比較・おすすめは root が行う。read-only は agent 名でなく dispatch の権限境界として明示し、stage・commit・質問は root が持つ。コマンドが要る証拠は shell を持つ agent に出す。subagent を起動できなければ、そのエラーを依頼元に送り、root が黙って代行しない
 
 ```text
 Bad:  Item の調査を worker を起動せず bot 内の subagent で始める / 担当の worker がいるのに、root が本番画面を開いて確かめる / 自分の PR が範囲に入ると自分で決めて merge する / worker に「#45 の bug を直して」とだけ送る / 触るファイルが重ならない 3 つの作業を 1 つの worker にまとめて頼む
 Good: 確かめる作業は担当の worker に送り、範囲の判定は書いていない subagent に任せ、worker への依頼はこの SKILL.md の path・subagent を使ってよいこと・目的・背景・完了条件から書き始める。ファイルが重ならない作業は worker を分けて同時に動かす
 ```
 
-なぜ: 新しい session には読み込んだ取り決めが届かず、absolute path なら `skill://` を解決できない環境でも読める。ファイルが重ならない作業は分ければ待たずに並び、同じファイルを複数の worker が書き換えると conflict する。
+なぜ: 新しい session には読み込んだ取り決めが届かず、absolute path なら SKILL 名から配置先を解決できない環境でも読める。ファイルが重ならない作業は分ければ待たずに並び、同じファイルを複数の worker が書き換えると conflict する。
 
 ## 作業を終えたら
 
-playbook に当たらない依頼を終えたときと、playbook から外れて進めたとき（回し方の手順 2 の判断を `未解決事項` に書いた、手順に無い作業をした、手順を入れ替えたかやり直した）だけ、依頼元への最後の通知を書く前に `skill://kstack-playbook-proposal` を全文読み、その手順で playbook を提案するかを決める。
+playbook に当たらない依頼を終えたときと、playbook から外れて進めたとき（回し方の手順 2 の判断を `未解決事項` に書いた、手順に無い作業をした、手順を入れ替えたかやり直した）だけ、依頼元への最後の通知を書く前に `kstack-playbook-proposal` を全文読み、その手順で playbook を提案するかを決める。

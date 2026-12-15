@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # kstack-agent-mode
 
-user が `/kstack-agent-mode` で呼んだ session を、最後までこの SKILL で進める。root が会話・判断・計画・lint と test の確かめ・diff の review を持ち、編集は実装の subagent に渡す。kstack の playbook は、この SKILL.md のディレクトリから `../kstack-playbooks/playbooks/<名前>.md` で読む。読めなければ、試した absolute path とエラーを user に示して止まる。
+user が `kstack-agent-mode` の使用を明示した session を、最後までこの SKILL で進める。root が会話・判断・計画・lint と test の確かめ・diff の review を持ち、編集は実装の subagent に渡す。kstack の playbook は、この SKILL.md のディレクトリから `../kstack-playbooks/playbooks/<名前>.md` で読む。読めなければ、試した absolute path とエラーを user に示して止まる。
 
 ## 原則
 
@@ -61,7 +61,7 @@ Good: 「目的: PR #12 の CI を通す。背景: merge できない。完了�
 1. repository の status を読み、開始前からある差分と、今の branch が default branch かを記録する。開始前の差分は今回の成果に数えず、フェーズの commit にも入れない
 2. 完了条件までにやることを 1 項目 1 行の一覧にし、次に実装する 1 フェーズだけに `成果` と判定可能な `完了条件` を付けて通知し、進む。合意した範囲を変える必要や user にしか決められない未決事項があれば、1 問ずつ聞いて止まる。todo は現在のフェーズを in progress（常に 1 つ）、残りを pending にする。spec / plan ファイルは作らない
 3. フェーズの差分だけを review と commit の対象にする。フェーズは `kstack-worktree-diff` の deploy の単位で、単独で検証・review できる最小の成果で区切り、その成果に要る呼び出し元・テスト・fixture・設定・export の更新を同じフェーズに入れる。順序は依存関係で決め、未実装の stub だけをフェーズの成果にしない。依頼にも playbook の手順にも無い文書（README.md・AGENTS.md・docs/）の変更は、review で見つかった古い文書も含め、実装のフェーズに入れず、実装の後に文書だけのフェーズにする。文書のフェーズは user review を省かない
-4. 編集（source・test・docs・設定）は実装の subagent に渡す。作業を触るファイルが重ならない単位に分け、重ならない単位は並べて同時に、重なる単位は 1 つの subagent にまとめて順に渡す。依頼には目的・背景・触るファイル・完了条件・従う kstack の SKILL の名前（書くファイルと使うライブラリを下の一覧に照らして当たるものすべて）・確かめ方（走らせる lint と test）を書き、下の「既存パターンから外れる実装」に当たる所は書く前に報告させる。subagent に編集させ、lint と test を走らせ、結果と変えたファイルを報告させる。報告を受けたら、root が lint と test を自分で走らせて結果を確かめ、当たる規約は `read` で `skill://<名前>` を開いて全文を読み、diff を規約に照らす。直す所があれば、直す点を書いて新しい実装の subagent に渡す。再現・動作確認は subagent に実行させ、root は結果を解釈する
+4. 編集（source・test・docs・設定）は実装の subagent に渡す。作業を触るファイルが重ならない単位に分け、重ならない単位は並べて同時に、重なる単位は 1 つの subagent にまとめて順に渡す。依頼には目的・背景・触るファイル・完了条件・従う kstack の SKILL の名前（書くファイルと使うライブラリを下の一覧に照らして当たるものすべて）・確かめ方（走らせる lint と test）を書き、下の「既存パターンから外れる実装」に当たる所は書く前に報告させる。subagent に編集させ、lint と test を走らせ、結果と変えたファイルを報告させる。報告を受けたら、root が lint と test を自分で走らせて結果を確かめ、当たる規約は 該当する名前の SKILL.md を開いて全文を読み、diff を規約に照らす。直す所があれば、直す点を書いて新しい実装の subagent に渡す。再現・動作確認は subagent に実行させ、root は結果を解釈する
    - AGENTS.md・CLAUDE.md を書く・直す — `kstack-kb-agents-md`
    - Better Auth の session・cookie を使う API・E2E のテスト — `kstack-kb-better-auth`
    - better-result の Result・Result.gen・TaggedError を使う — `kstack-kb-better-result`
@@ -122,7 +122,7 @@ Good: 書く前に止め、「スキーマの内部構造に依存する / カ�
 
 ## agent の使い方
 
-ほかの subagent への依頼には `目的 / 背景 / cwd / 対象範囲 / read-only 境界 / 完了条件 / 必要な証拠 / 報告形式` を書く。実装の subagent への依頼は「フェーズ」手順 4 の形で書く。ほかの subagent に頼むのは事実の収集・検証と 3 つの review で、案の比較・おすすめは root が行う。read-only は agent 名でなく dispatch の権限境界として明示し、stage・commit・user への質問は root が持つ。コマンドが要る証拠は shell を持つ agent に出す（Pi の `scout` は shell を持たない）。subagent を起動できなければ、そのエラーを user に示し、root が黙って代行しない。user review を省けるかの判定は、`kstack-review-exemption` のとおり fresh-context の subagent に決めさせ、root は自分で判定しない。
+ほかの subagent への依頼には `目的 / 背景 / cwd / 対象範囲 / read-only 境界 / 完了条件 / 必要な証拠 / 報告形式` を書く。実装の subagent への依頼は「フェーズ」手順 4 の形で書く。ほかの subagent に頼むのは事実の収集・検証と 3 つの review で、案の比較・おすすめは root が行う。read-only は agent 名でなく dispatch の権限境界として明示し、stage・commit・user への質問は root が持つ。コマンドが要る証拠は shell を持つ agent に出す。subagent を起動できなければ、そのエラーを user に示し、root が黙って代行しない。user review を省けるかの判定は、`kstack-review-exemption` のとおり fresh-context の subagent に決めさせ、root は自分で判定しない。
 
 ```text
 Bad: 「src/api のテストを流して」とだけ頼む / user review を省けるかを root が自分で決める / 案の比較を subagent に任せ、おすすめを受け取る
@@ -133,4 +133,4 @@ Good: 「目的: 期限切れ token の 500 を直す。背景: ログインし�
 
 ## 作業を終えたら
 
-playbook に当たらない依頼を終えたときと、playbook から外れて進めたとき（回し方の手順 2 で user に聞いた、手順に無い作業をした、手順を入れ替えたかやり直した）だけ、最後の返答を書く前に `skill://kstack-playbook-proposal` を全文読み、その手順で playbook を提案するかを決める。
+playbook に当たらない依頼を終えたときと、playbook から外れて進めたとき（回し方の手順 2 で user に聞いた、手順に無い作業をした、手順を入れ替えたかやり直した）だけ、最後の返答を書く前に `kstack-playbook-proposal` を全文読み、その手順で playbook を提案するかを決める。
