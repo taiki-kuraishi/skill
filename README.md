@@ -8,16 +8,6 @@ vercel-labs/skills 互換の SKILL 配布リポジトリ。
 bunx skills add taiki-kuraishi/skill
 ```
 
-### omp extension
-
-session で読み込んだ SKILL を compaction 後に読み直させる extension は、GitHub Packages の package を SKILL を使う session と同じ profile に install して利用する。
-
-```bash
-omp install @taiki-kuraishi/omp-skill-reread
-```
-
-認証・版指定・更新・旧 package・既存 link からの移行は [omp-skill-reread](packages/omp-skill-reread/README.md) を参照。
-
 ## lint 設定の利用
 
 SKILL の規約のうち lint で表せるものは、GitHub Packages の `@taiki-kuraishi/oxlint-config` として配布する。SKILL ごとに `kstack-kb-` を除いた名前の設定（`kstack-kb-typescript` → `typescript`）を export する。対応する規約と表せない規約は [packages/oxlint-config/README.md](packages/oxlint-config/README.md) の対応表にある。
