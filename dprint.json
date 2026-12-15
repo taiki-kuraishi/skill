@@ -5,8 +5,7 @@
     ".agents/skills/**/*.md"
   ],
   "excludes": [
-    "mise.lock",
-    "packages/omp-kstack-rules/rules/**"
+    "mise.lock"
   ],
   "markdown": {
     "textWrap": "maintain"
