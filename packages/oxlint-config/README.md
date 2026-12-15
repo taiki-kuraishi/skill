@@ -277,26 +277,6 @@ live review と、その後の変更で入った規約だけを載せる。設�
 | `approved: false` の後は comments を返信まで全件読み、返信の無い持ち越しの指摘も未解決として扱う                                                                               | 表せない。agent の作業手順なので、コードの AST や整形からは判定できない |
 | 未コミットの main の merge は、競合したファイルだけの diff を repo の外に書き出して review に出し、直したら書き出し直す                                                        | 表せない。agent の作業手順なので、コードの AST や整形からは判定できない |
 
-### kstack-handoff
-
-全規約を載せる。設定は作らない。
-
-| 規約                                                                                                                                      | ルール / 表せない理由                                                                        |
-| ----------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| 起動の前に Herdr または Tern・intercom・gh と、root が repo 本体の checkout の default branch にいることを確かめ、欠けていれば止まる      | 表せない。agent の作業手順なので、コードの AST や整形からは判定できない                      |
-| 参照は読み込んだ SKILL.md の配置場所から相対解決し、読めなければ試した絶対 path とエラーを示す。同じ導入先の本文と参照を使う              | 表せない。導入先のファイル解決と agent の作業手順で、コードの AST や整形からは判定できない   |
-| 起動の前に、root だけが知っている決定を引き継ぎ prompt に書き足す                                                                         | 表せない。agent の作業手順なので、コードの AST や整形からは判定できない                      |
-| 前提のタスクが merge 済みのタスクだけを起動し、待つタスクの todo を block にする                                                          | 表せない。agent の作業手順なので、コードの AST や整形からは判定できない                      |
-| branch・worktree・Herdr workspace・intercom 名を `ho` と `<feature>/<task>` の並びで付け、Tern の子は block id と intercom 名を対応付ける | 表せない。名前と ID は Git・端末 CLI・intercom の操作で付き、コードの AST からは判定できない |
-| worktree は wt CLI で `origin/<default branch>` から切り、Tern の子は main omp 上の floating パネルで起動し、prompt は file から送る      | 表せない。agent の作業手順と端末の配置なので、コードの AST や整形からは判定できない          |
-| 引き継ぎ prompt の後ろに「子との取り決め」を足し、Git の許可と報告をそこに一本化する                                                      | 表せない。agent の作業手順なので、コードの AST や整形からは判定できない                      |
-| user には kstack-user-question の書き方で聞く                                                                                             | 表せない。agent の対話手順なので、コードの AST や整形からは判定できない                      |
-| 子の質問は決まっていることなら root が答え、user にしか決められないことは user に聞いてから返し、決まったことを後の引き継ぎ prompt に足す | 表せない。agent の対話手順なので、コードの AST や整形からは判定できない                      |
-| インターフェースを変える答えは root だけが決め直し、影響する子すべてに送る                                                                | 表せない。agent の作業手順なので、コードの AST や整形からは判定できない                      |
-| 完了の報告を受けたら root が user review を依頼し、子に任せない。子の状況は root が見て、user に pane の巡回を頼まない                    | 表せない。agent の作業手順なので、コードの AST や整形からは判定できない                      |
-| 承認後に子が commit し、push・PR 作成・merge は user が明示した操作だけを子にさせる                                                       | 表せない。Git と agent の操作で、oxlint の対象のファイルに現れない                           |
-| merge 後は root の checkout を `merge --ff-only` で進め、作成した子の端末・worktree・branch を片付ける                                    | 表せない。Git と agent の操作で、oxlint の対象のファイルに現れない                           |
-
 ### kstack-git
 
 設定は作らない。oxlint・oxfmt は `.gitignore` を扱わない（`oxlint .gitignore` は `No files found to lint`、`oxfmt --check .gitignore` は `Expected at least one target file` になる）。commit と PR の規約は Git の操作手順で、ソースコードに現れない。

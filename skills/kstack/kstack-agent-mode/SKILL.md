@@ -29,7 +29,6 @@ user が原則の名前で指示したら（「実物で確かめるでやり直
 2. 依頼を repo の playbook、kstack の playbook の順に照らす。kstack の playbook が 2 つ以上当たれば、post-deploy-watch・investigation・ci-fix・ci-config・bug-fix・refactoring・tests・conformance・db-schema・terraform・new-package・`kstack-verification-guided-development`・prototype・api・visual-parity・screen の順で先のものを使う。当たったものを全文読んで下の「playbook の回し方」で回す。playbook でないものは次で扱う
    - 業務ルールを定理で検証しながら API を作る → `kstack-verification-guided-development`
    - diff・PR をレビューする → 下の「フェーズ」の 3 つの review を回し、報告を 1 つにまとめる。コードも PR も変えない
-   - 実装を子 session に並列で任せる → `kstack-handoff`（実装と commit を子 session に任せ、user review は root が依頼する）
    - コードも文書も変えない単発の依頼（commit・PR・merge だけ、質問に答えるだけ）→ その操作の SKILL（`kstack-git` など）
    - コードか文書を変えるが、どれにも当たらない（package の外から使われる型や関数の形を変える設計の変更など）→ 下の「要件を確かめる」の、playbook に当たらない依頼
 3. 依頼が 2 つ以上にまたがるとき（調べてから直す）は、前のものを終えてから次を選び直す。最初の返答に、選んだものから始まる見込みの並びを矢印で書き、並びが変わったら知らせ直す
