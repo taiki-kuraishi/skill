@@ -5,9 +5,9 @@ description: Crit で実装・修正したコードや PR、動く画面（dev s
 
 # kstack-review-request
 
-user review の窓口を 1 session に置き、Crit の起動から指摘の返信・再レビュー・承認まで同じ窓口で扱う。この SKILL を使う開発フローの gate は、Crit で review する取り決めとして扱う。Crit の操作手順は自分で書かず、`skill://crit`（review の起動・結果の読み方・再レビューの流れ）と `skill://crit-cli`（コメント JSON の読み方・返信・`--session` の指定）を最初に読んで従う。この SKILL には、それらに無い窓口・URL・session 管理の取り決めだけを置く。
+user review の窓口を 1 session に置き、Crit の起動から指摘の返信・再レビュー・承認まで同じ窓口で扱う。この SKILL を使う開発フローの gate は、Crit で review する取り決めとして扱う。Crit の操作手順は自分で書かず、`crit`（review の起動・結果の読み方・再レビューの流れ）と `crit-cli`（コメント JSON の読み方・返信・`--session` の指定）を最初に読んで従う。この SKILL には、それらに無い窓口・URL・session 管理の取り決めだけを置く。
 
-`skill://crit` は「user が Crit を明示したときだけ使う」としているが、この SKILL の gate は Crit を使う取り決めなので、明示の依頼として扱う。両 SKILL と食い違う点は、この SKILL を優先する。
+`crit` SKILL は「user が Crit を明示したときだけ使う」としているが、この SKILL の gate は Crit を使う取り決めなので、明示の依頼として扱う。両 SKILL と食い違う点は、この SKILL を優先する。
 
 ## 依頼する session
 
@@ -41,14 +41,14 @@ Good: 開発フローは kstack-review-request に対象と証拠を渡し、そ
 1. **対象を固定する** — cwd、フェーズ、変更ファイル、検証結果、未解決事項をそろえる。承認済みのフェーズは呼び出し元が commit しているので、未コミット差分の review は下の「localhost で起動する」のとおり `HEAD` を基点にする。開始前の差分が同じ review に含まれるなら、今回見てほしい範囲と分けて示す
 2. **session を選ぶ** — 同じ対象で自分が管理する session があれば `--session <id>` で再利用する。所有者や対象が不明な session は、停止や重複起動の前に窓口を確認する
 3. **起動して依頼する** — 下の「localhost で起動する」で起動し、`できるようになったこと / 変更ファイル / 検証と証拠 / 未解決事項` と review の URL を日本語で書いて、コメントを書き Finish Review を押すよう頼む
-4. **結果を受け取る** — review 待ちの todo を block にして turn を終え、job の終了を待つ。結果は `skill://crit` の手順で読む。Finish Review 以外の終了は中断として user に報告し、再開の意思を確認する。失敗・中断・結果未受領は承認ではない
-5. **指摘に応える** — `approved: false` なら、終了時の出力は新しい返信を省くことがあるので、`skill://crit-cli` の手順で comments を返信まで全件読み、返信が無いまま持ち越された指摘も未解決として扱う。未解決の指摘をすべて呼び出し元のフローで修正・再検証し、`skill://crit-cli` に従って各指摘へ `--session <id> --reply-to` で返信する（`--author 'root'`）。子が実装するフローでは、root が指摘を子に渡し、対応結果と返信文を受け取って返信する。自分で resolve しない
+4. **結果を受け取る** — review 待ちの todo を block にして turn を終え、job の終了を待つ。結果は `crit` の手順で読む。Finish Review 以外の終了は中断として user に報告し、再開の意思を確認する。失敗・中断・結果未受領は承認ではない
+5. **指摘に応える** — `approved: false` なら、終了時の出力は新しい返信を省くことがあるので、`crit-cli` の手順で comments を返信まで全件読み、返信が無いまま持ち越された指摘も未解決として扱う。未解決の指摘をすべて呼び出し元のフローで修正・再検証し、`crit-cli` に従って各指摘へ `--session <id> --reply-to` で返信する（`--author 'root'`）。子が実装するフローでは、root が指摘を子に渡し、対応結果と返信文を受け取って返信する。自分で resolve しない
 6. **再レビューする** — 同じ session を background job で再開し、review の URL を再掲して手順 4 に戻る。待っている間に daemon が落ちていることがあるので、URL を出し直す前に `crit status --json` で記録した session が動いているかを確かめ、止まっていれば同じ `--session <id>` で新しい port に起動し直して、新しい URL を伝える
 7. **承認して閉じる** — `approved: true` を承認として呼び出し元へ返す。daemon が残っていれば、自分が起動した session の PID だけを止める
 
 ## localhost で起動する
 
-Crit は Finish Review まで終わらないので、`skill://crit` の foreground 実行ではなく、出力と終了を受け取れる background job で起動する（omp なら `async: true`・`timeout: 0`）。job の出力は終了まで届かないため、URL は Crit の出力から拾わず、起動前に port を同期で決める。
+Crit は Finish Review まで終わらないので、`crit` SKILL にある foreground 実行ではなく、出力と終了を受け取れる background job で起動し、起動側ではタイムアウトを設定しない。job の出力が終了まで届かない環境でも URL を先に案内できるよう、Crit の出力には依存せず、起動前に port を同期で決める。
 
 ```bash
 node -e 'const s = require("net").createServer().listen(0, "127.0.0.1", () => { console.log(s.address().port); s.close() })'

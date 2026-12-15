@@ -5,7 +5,7 @@ description: monorepo の workspace package（packages/* など）にコード�
 
 # kstack-kb-monorepo
 
-monorepo の workspace package を扱うときの規約。理由を理解した上で適用すること。README の規約は `skill://kstack-kb-readme` を読む。
+monorepo の workspace package を扱うときの規約。理由を理解した上で適用すること。README の規約は `kstack-kb-readme` を読む。
 
 ## 責務に合わない処理は package を新設して置く
 

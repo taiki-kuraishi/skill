@@ -1,11 +1,11 @@
 ---
 name: kstack-browse-subagent
-description: ブラウザの操作（画面の確認・screenshot・ログイン後の操作・UI の動作確認）を browse（mcp__browse_*）で subagent（task の agent browse）に任せるときの規約。tab id の引き継ぎ、handoff での user の操作の依頼、証拠の返し方を扱う。実装・修正した UI の動作確認の手順そのものは kstack-browse-check を使う。
+description: ブラウザの操作（画面の確認・screenshot・ログイン後の操作・UI の動作確認）を browse（mcp__browse_*）を使う subagent に任せるときの規約。tab id の引き継ぎ、handoff での user の操作の依頼、証拠の返し方を扱う。実装・修正した UI の動作確認の手順そのものは kstack-browse-check を使う。
 ---
 
 # kstack-browse-subagent
 
-使う場面: ブラウザで画面を見たり操作したりするとき。main は `mcp__browse_*` を直に呼ばず、`task` で `agent: browse` の subagent に頼む。UI の動作確認の手順は `kstack-browse-check` を使い、この SKILL はその呼び方だけを定める。
+使う場面: ブラウザで画面を見たり操作したりするとき。main は `mcp__browse_*` を直に呼ばず、browse を使う subagent に頼む。UI の動作確認の手順は `kstack-browse-check` を使い、この SKILL はその呼び方だけを定める。
 
 ## browse の操作は subagent に頼む
 
@@ -20,7 +20,7 @@ Good: main が「<URL> を開き、保存を押すと一覧に 1 行増えるか
 
 ## 依頼に書くものと返してもらうもの
 
-依頼には目的、開く URL、確かめることと期待する結果、続きなら tab id、要る証拠（console の error、失敗した request、screenshot）、tab を残すか、人の操作が要りそうかを書き、続けて行う操作は 1 回の依頼にまとめる。返させるのは確かめたことごとの結果、頼んだ証拠（console の error、失敗した request、保存した screenshot の path）、最後の URL、残した tab の id に限り、snapshot の全文・実行した code・画像そのものは返させない。main が画面を自分で見る必要があるときだけ、返った path を read する。
+依頼には目的、開く URL、確かめることと期待する結果、続きなら tab id、要る証拠（console の error、失敗した request、screenshot）、tab を残すか、人の操作が要りそうかを書き、続けて行う操作は 1 回の依頼にまとめる。返させるのは確かめたことごとの結果、頼んだ証拠（console の error、失敗した request、保存した screenshot の path）、最後の URL、残した tab の id に限り、snapshot の全文・実行した code・画像そのものは返させない。main が画面を自分で見る必要があるときだけ、返った path の画像を開く。
 
 ```text
 Bad: 「開いて直しておいて」としか書かず、snapshot の全文を返させる

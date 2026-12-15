@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # kstack-playbook-proposal
 
-`kstack-agent-mode`・`kstack-bot-mode` の「作業を終えたら」から読む。user が `/kstack-playbook-proposal` で呼んだときは、その session で終えた作業を対象にする。
+`kstack-agent-mode`・`kstack-bot-mode` の「作業を終えたら」から読む。user が `kstack-playbook-proposal` の使用を明示したときは、その session で終えた作業を対象にする。
 
 ## 提案するかを決める
 

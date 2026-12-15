@@ -101,7 +101,7 @@ Good: submit 後に title・body・assignee を直してから URL を伝える�
 
 ## PR を merge する
 
-PR を作った後は merge しない。merge するかどうかとそのタイミングは user に聞き、明示の指示があってから行う（root の配下の子は、user の指示を root から受け取ったときだけ行う）。変えた path が repo の `.agents/autonomy/<対象>.md` の対象に入り、そのファイルの「承認なしで進める範囲」に merge までが書かれているときは、指示を待たずに `skill://kstack-autonomy` の「merge の前」を終えてから merge する。当たるファイルが無いとき、「merge の前」手順 1 の判定に「止まって聞く」があるとき、`kstack-autonomy` の決まり 2・3 を満たさないときは、これまでどおり指示を待つ。root の配下の子は、autonomy の範囲でも root の指示を待つ。merge の指示（承認）は、そのとき示した差分にだけ効く。承認の後に PR の差分を変えたら（commit の追加・修正、`update-branch` などの branch 更新を含む）、user の指示で進むときは変わった差分と PR の URL を示して改めて merge の承認を取り、autonomy で進むときは `kstack-autonomy` の「merge の前」を手順 1 からやり直し、どちらも新しい head commit で下の手順 2・3 を確かめてから merge する。
+PR を作った後は merge しない。merge するかどうかとそのタイミングは user に聞き、明示の指示があってから行う（root の配下の子は、user の指示を root から受け取ったときだけ行う）。変えた path が repo の `.agents/autonomy/<対象>.md` の対象に入り、そのファイルの「承認なしで進める範囲」に merge までが書かれているときは、指示を待たずに `kstack-autonomy` の「merge の前」を終えてから merge する。当たるファイルが無いとき、「merge の前」手順 1 の判定に「止まって聞く」があるとき、`kstack-autonomy` の決まり 2・3 を満たさないときは、これまでどおり指示を待つ。root の配下の子は、autonomy の範囲でも root の指示を待つ。merge の指示（承認）は、そのとき示した差分にだけ効く。承認の後に PR の差分を変えたら（commit の追加・修正、`update-branch` などの branch 更新を含む）、user の指示で進むときは変わった差分と PR の URL を示して改めて merge の承認を取り、autonomy で進むときは `kstack-autonomy` の「merge の前」を手順 1 からやり直し、どちらも新しい head commit で下の手順 2・3 を確かめてから merge する。
 
 1. draft なら `gh pr ready <URL>` で ready にする
 2. `gh pr checks <URL> --watch` で CI が通ることを確かめる。落ちたら直さずに、原因と修正案を指示した相手に伝える
