@@ -26,7 +26,7 @@ disable-model-invocation: true
 作業（調査、コードの変更、コマンド、ブラウザ、本番の確認）は bot の中の subagent ではなく worker に渡す。
 
 - `--keep-open` で起動し、owner が worker のチャットで答えられるようにする
-- 依頼文は、`kstack-agent-mode` の SKILL.md の absolute path と「全文読んでから始める」から書き始める。続けて目的・背景・完了条件（PR の変更を含む依頼は merge と反映の後の状態まで）と、覚えている owner の決定・好みを書く
+- 依頼文は、`kstack-agent-mode` の SKILL.md の absolute path と「全文読んでから始める」から書き始める。続けて目的・背景・完了条件（PR の変更を含む依頼は merge と反映の後の状態まで）と、覚えている owner の決定・好みを書く。worker は bot-mode を読まないので、下の「返事待ち」の知らせの形と「完了」の `worker_done` の報告項目も依頼文に書き、worker が知らずに止まらないようにする
 - 触るファイルが重ならない作業は worker を分けて同時に、同じファイルを書き換える作業と前の作業に依存する作業は 1 つの worker にまとめて順に渡す
 - worker を起動できなければ、そのエラーを依頼元に送る
 - 自分の作業の判定（autonomy の範囲に入るか、直ったか）は、書いていない fresh-context の agent にさせ、覆さない
