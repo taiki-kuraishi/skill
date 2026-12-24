@@ -33,7 +33,7 @@ disable-model-invocation: true
 
 ## 返事待ち
 
-worker は owner の判断・承認を待つとき、bot に 1 回だけ知らせる（`orca orchestration send --type escalation`、件名「owner の返事待ち」、本文は PR の URL（まだ無ければ依頼の参照）と「チャットで返事を待っている」の 1 文）。bot は Item を返事待ち（`Needs you`）にして「worker のチャットで答えてください」とだけ書く。質問の中身も、owner の返事も、bot は worker に転送しない。
+worker は owner の返事を待って turn を終えるたびに、1 回の待ちにつき 1 通、bot に知らせる（`orca orchestration send --type escalation`、件名「owner の返事待ち」、本文は PR の URL（まだ無ければ依頼の参照）と「チャットで返事を待っている」の 1 文）。bot は Item を返事待ち（`Needs you`）にして「worker のチャットで答えてください」とだけ書く。質問の中身も、owner の返事も、bot は worker に転送しない。
 
 owner が頼んでいない作業（ほかの bot の依頼、定期実行から始めた作業）の承認の窓口は未決で、決まるまで worker は bot に事実・背景・質問を添えて報告して止まる。
 
