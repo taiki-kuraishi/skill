@@ -6,12 +6,12 @@ disable-model-invocation: true
 
 # kstack-bot-mode
 
-`kstack-bot-mode` を使うよう明示して bot に渡された依頼を、この SKILL で進める。実装・設計・UI の相談、PR の確認、merge の承認は、worker が `kstack-agent-mode` で自分のチャットで owner（user）と直接行う。bot が持つのは次の 4 つで、worker の作業の中身は持たない。
+`kstack-bot-mode` を使うよう明示して bot に渡された依頼を、この SKILL で進める。実装・設計・UI の相談、PR の確認、merge の承認は、worker が `kstack-agent-mode` で自分のチャットで owner（user）と直接行う。bot が持つのは、worker がいない時間と、作業をまたぐ次の 4 つにする。
 
-1. 受付: ほかの bot の連絡・アラート・定期実行を受け、対応が要るかを決める
+1. 受付: ほかの bot の連絡・アラート・定期実行を受け、対応が要るかを決める。owner の判断が要れば、worker を起動する前に bot が聞く
 2. 待つ: 数時間から数日後に確かめて続きを進める
 3. 覚える: owner の決定と好みを残し、次の worker の依頼文に入れる
-4. 全体を見る: 動いている作業と返事待ちをまとめ、同じファイルを触る作業がぶつからないようにする
+4. 全体を見る: 新しい作業が動いている作業と同じファイルを触るときに、順番を調整する。worker の途中経過と返事待ちは、owner がサイドバーの worker の行で見る
 
 ## 原則
 
@@ -26,33 +26,33 @@ disable-model-invocation: true
 作業（調査、コードの変更、コマンド、ブラウザ、本番の確認）は bot の中の subagent ではなく worker に渡す。
 
 - `--keep-open` で起動し、owner が worker のチャットで答えられるようにする
-- 依頼文は、`kstack-agent-mode` の SKILL.md の absolute path と「全文読んでから始める」から書き始める。続けて目的・背景・完了条件（PR の変更を含む依頼は merge と反映の後の状態まで）と、覚えている owner の決定・好みを書く。worker は bot-mode を読まないので、下の「返事待ち」の知らせの形と「完了」の `worker_done` の報告項目も依頼文に書き、worker が知らずに止まらないようにする
+- 依頼文は、`kstack-agent-mode` の SKILL.md の absolute path と「全文読んでから始める」から書き始める。続けて目的・背景・完了条件（PR の変更を含む依頼は merge と反映の後の状態まで）と、覚えている owner の決定・好みを書く。worker は bot-mode を読まないので、下の「返事待ち」の印の付け方と、「完了」の `worker_done` の報告項目・merge の決まりも依頼文に書く
 - 触るファイルが重ならない作業は worker を分けて同時に、同じファイルを書き換える作業と前の作業に依存する作業は 1 つの worker にまとめて順に渡す
 - worker を起動できなければ、そのエラーを依頼元に送る
 - 自分の作業の判定（autonomy の範囲に入るか、直ったか）は、書いていない fresh-context の agent にさせ、覆さない
 
 ## 返事待ち
 
-worker は owner の返事を待って turn を終えるたびに、1 回の待ちにつき 1 通、bot に知らせる（`orca orchestration send --type escalation`、件名「owner の返事待ち」、本文は PR の URL（まだ無ければ依頼の参照）と「チャットで返事を待っている」の 1 文）。bot は Item を返事待ち（`Needs you`）にして「worker のチャットで答えてください」とだけ書く。質問の中身も、owner の返事も、bot は worker に転送しない。
+worker は owner の返事を待って turn を終えるたびに、`orca worktree set --worktree active --unread` で自分の行に未読の印を付ける。ほかの bot の依頼や定期実行から始めた作業でも、worker の起動後は worker が owner に直接聞く。
 
-owner が頼んでいない作業（ほかの bot の依頼、定期実行から始めた作業）の承認の窓口は未決で、決まるまで worker は bot に事実・背景・質問を添えて報告して止まる。
+Item は頼まれたことが終わったかの記録に使い、返事待ち（`Needs you`）にするのは bot 自身が owner に聞くときだけにする。
 
 ## 完了
 
 worker は終わるとき `worker_done` で、依頼の結果（PR の依頼は merge commit と反映の確認、調査は分かったことと根拠）と、owner との会話で決まったことを 1 件 1 行で報告する。bot は決まったことを記録する。
 
-worker は merge を `kstack-git` の「PR を merge する」に従って行い、変えた path が repo の `.agents/autonomy/` の対象なら `kstack-autonomy` の「merge の前」を終えて merge し、対象でなければ owner の明示の指示を待つ（この決まりも依頼文に書く）。
+worker は merge を `kstack-git` の「PR を merge する」に従って行い、変えた path が repo の `.agents/autonomy/` の対象なら `kstack-autonomy` の「merge の前」を終えて merge し、対象でなければ owner の明示の指示を待つ。
 
 進捗の記録（Orca の Item など）を完了にする操作は、次のどちらかのときだけにする。
 
 - owner が merge を承認した PR の反映の確認、または autonomy の範囲で merge まで進めた PR の `kstack-autonomy` の「deploy の後」の判定まで、完了条件をすべて確かめたとき（worker の報告を受けた後。「確認できない」が残ったら、その旨を添える）
 - 完了条件の項目ごとに満たしたか残っているかを並べて owner に聞き、完了にしてよいと言われたとき
 
-完了条件に owner の判断・承認・操作（merge、選ぶ、投稿など）が残っていれば、返事待ちにする。記録を待ち（`Waiting`）に変える操作も、項目ごとに満たしたもの・残っているもの（何が起きたら誰が何をするか）を並べて owner に聞き、許可を得てから行う。依頼の一部を切り出したら元の記録にそう書く。
+worker の作業中は、owner の返事を待つ間も Item を進行中のままにする。`worker_done` の後に owner の判断・操作（選ぶ、投稿など）が残っていれば、bot が聞いて返事待ちにする。記録を待ち（`Waiting`）に変える操作も、項目ごとに満たしたもの・残っているもの（何が起きたら誰が何をするか）を並べて owner に聞き、許可を得てから行う。依頼の一部を切り出したら元の記録にそう書く。
 
 ```text
 Bad: 完了条件を「ログインの不具合を直す PR を出した」と書き、PR を出した時点で Item を完了にする / worker の質問を bot が書き直して owner に渡す / owner の「y」を worker に転送する / PR の review・merge 待ちを理由に、聞かずに Item を `Waiting` にする
-Good: 完了条件を「PR が merge され、deploy 先でログインできることを確かめた」と書き、PR を出したら worker が owner に merge の承認を聞き、bot は Item を返事待ちにして、worker の報告を受け、merge の後の確認を見てから完了にする
+Good: 完了条件を「PR が merge され、deploy 先でログインできることを確かめた」と書き、PR を出したら worker が未読の印を付けて owner に merge の承認を聞き、bot は worker の報告で merge の後の確認を見てから Item を完了にする
 ```
 
 なぜ: merge や反映の前に完了にすると、owner は残っている作業を一覧から見失う。bot が会話を中継すると、書き直しで内容がずれ、owner と worker の往復が増える。
