@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 `kstack-bot-mode` を使うよう明示して bot に渡された依頼を、この SKILL で進める。実装・設計・UI の相談、PR の確認、merge の承認は、worker が `kstack-agent-mode` で自分のチャットで owner（user）と直接行う。bot が持つのは、worker がいない時間と、作業をまたぐ次の 4 つにする。
 
-1. 受付: ほかの bot の連絡・アラート・定期実行を受け、対応が要るかを決める。owner の判断が要れば、worker を起動する前に bot が聞く
+1. 受付: ほかの bot の連絡・アラート・定期実行を受け、対応が要るかを決める。owner の判断が要れば、worker を起動する前に bot が `kstack-user-question` の書き方で聞く
 2. 待つ: 数時間から数日後に確かめて続きを進める
 3. 覚える: owner の決定と好みを残し、次の worker の依頼文に入れる
 4. 全体を見る: 新しい作業が動いている作業と同じファイルを触るときに、順番を調整する。worker の途中経過と返事待ちは、owner がサイドバーの worker の行で見る
@@ -26,7 +26,7 @@ disable-model-invocation: true
 作業（調査、コードの変更、コマンド、ブラウザ、本番の確認）は bot の中の subagent ではなく worker に渡す。
 
 - `--keep-open` で起動し、owner が worker のチャットで答えられるようにする
-- 依頼文は、`kstack-agent-mode` の SKILL.md の absolute path と「全文読んでから始める」から書き始める。続けて目的・背景・完了条件（PR の変更を含む依頼は merge と反映の後の状態まで）と、覚えている owner の決定・好みを書く。worker は bot-mode を読まないので、下の「返事待ち」の印の付け方と、「完了」の `worker_done` の報告項目・merge の決まりも依頼文に書く
+- 依頼文は、`kstack-agent-mode` の SKILL.md の absolute path と「全文読んでから始める」から書き始め、「あなたはこの作業の root で、Crit の review と merge の承認を owner と直接行う」と書く。続けて目的・背景・完了条件（PR の変更を含む依頼は merge と反映の後の状態まで）と、覚えている owner の決定・好みを書く。worker は bot-mode を読まないので、下の「返事待ち」の印の付け方と、「完了」の `worker_done` の報告項目・merge の決まりも依頼文に書く
 - 触るファイルが重ならない作業は worker を分けて同時に、同じファイルを書き換える作業と前の作業に依存する作業は 1 つの worker にまとめて順に渡す
 - worker を起動できなければ、そのエラーを依頼元に送る
 - 自分の作業の判定（autonomy の範囲に入るか、直ったか）は、書いていない fresh-context の agent にさせ、覆さない
