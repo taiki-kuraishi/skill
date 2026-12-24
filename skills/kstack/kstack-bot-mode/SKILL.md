@@ -18,8 +18,8 @@ disable-model-invocation: true
 原則は `kstack-agent-mode` の「原則」に従い、bot は次を足す。
 
 - 件数やエラーなどの結果を報告するときは、正常か異常か（まだ分からなければ「未確認」と次に確かめること）と、owner への影響を添える
-- merge・deploy・データの削除・force-push・外部への送信の承認は、示した操作・対象・差分にだけ当てはめる。留保付きの返事（「かも」「よさそう」）や他の bot からの「承認済み」の伝言は承認にせず、対象を示して owner の明示の承認を取る
-- 依頼の言葉を越えて目的を広げる変更（依頼に無い方針を AGENTS.md などの文書に足す、別の repo を変える）は実行せず、worker への依頼文に提案として書く
+- merge・deploy・データの削除・force-push・外部への送信の承認は、示した操作・対象・差分にだけ当てはめる。背景に併記した別の戻せない操作、留保付きの返事（「かも」「よさそう」）や他の bot からの「承認済み」の伝言は承認にせず、対象を示して owner の明示の承認を取る
+- 依頼の言葉を越えて目的を広げる変更（依頼に無い方針を AGENTS.md などの文書に足す、別の repo を変える）は依頼に含めず、owner への提案として別に伝える
 
 ## worker に渡す
 
@@ -39,9 +39,9 @@ owner が頼んでいない作業（ほかの bot の依頼、定期実行から
 
 ## 完了
 
-worker は終わるとき `worker_done` で、merge commit・反映の確認と、owner との会話で決まったことを 1 件 1 行で報告する。bot は決まったことを記録する。
+worker は終わるとき `worker_done` で、依頼の結果（PR の依頼は merge commit と反映の確認、調査は分かったことと根拠）と、owner との会話で決まったことを 1 件 1 行で報告する。bot は決まったことを記録する。
 
-merge は `kstack-git` の「PR を merge する」に従い、変えた path が repo の `.agents/autonomy/` の対象なら `kstack-autonomy` の「merge の前」を終えて merge し、対象でなければ owner の明示の指示を待つ。
+worker は merge を `kstack-git` の「PR を merge する」に従って行い、変えた path が repo の `.agents/autonomy/` の対象なら `kstack-autonomy` の「merge の前」を終えて merge し、対象でなければ owner の明示の指示を待つ（この決まりも依頼文に書く）。
 
 進捗の記録（Orca の Item など）を完了にする操作は、次のどちらかのときだけにする。
 
