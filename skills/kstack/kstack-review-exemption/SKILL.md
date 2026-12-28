@@ -1,12 +1,12 @@
 ---
 name: kstack-review-exemption
-description: kstack-agent-mode・kstack-bot-mode で、kstack SKILL か playbook で書き方・手順が決まった変更だけのフェーズの user review を、fresh-context の subagent の判定で聞かずに省き、記録する取り決め
+description: kstack-agent-mode で、kstack SKILL か playbook で書き方・手順が決まった変更だけのフェーズの user review を、fresh-context の subagent の判定で聞かずに省き、記録する取り決め
 disable-model-invocation: true
 ---
 
 # kstack-review-exemption
 
-`kstack-agent-mode`・`kstack-bot-mode` で、user review を省けるかを決める。kstack SKILL に書き方が決まっているコードは、規約との突き合わせを 3 つの review（`kstack-skill-review`・`kstack-drift-review`・`ponytail-review`）が受け持ち、playbook の手順（再現・原因の確かめ・同じ方法での確認）が変更の正しさを決めているので、user が同じことを見直さなくてよい。
+`kstack-agent-mode` で、user review を省けるかを決める。kstack SKILL に書き方が決まっているコードは、規約との突き合わせを 3 つの review（`kstack-skill-review`・`kstack-drift-review`・`ponytail-review`）が受け持ち、playbook の手順（再現・原因の確かめ・同じ方法での確認）が変更の正しさを決めているので、user が同じことを見直さなくてよい。
 
 ## user review を省けるフェーズ
 
@@ -39,11 +39,11 @@ Good: 修正を終えた変更・3 つの review の報告・直した内容を�
 
 ## 省いたことを記録する
 
-省いたら、差分と、それが従った kstack SKILL の規約か playbook の手順を対にし、subagent の判定と根拠を添えて、`kstack-agent-mode` では commit した後の返答に、`kstack-bot-mode` では PR の body の `確認方法` に書く。差分は変更の中身を一言で、規約は SKILL 名と規約の見出しで書き、変更のまとまりごとに 1 行にする。
+省いたら、差分と、それが従った kstack SKILL の規約か playbook の手順を対にし、subagent の判定と根拠を添えて、commit した後の返答に書く。差分は変更の中身を一言で、規約は SKILL 名と規約の見出しで書き、変更のまとまりごとに 1 行にする。
 
 ```text
 Bad: 「review を飛ばしてもいいですか？」と聞いて止まる / 記録を残さずに省く / 省いたので範囲も確かめずに merge する
-Good: 「users テーブルの検索を UserRepository の findByEmail に足した — kstack-kb-layerd-architecture『repository は 1 table 1 class、1 query 1 method』。判定: 条件 1〜4 すべて満たす（根拠: …）」と書いて commit・PR に進む
+Good: 「users テーブルの検索を UserRepository の findByEmail に足した — kstack-kb-layerd-architecture『repository は 1 table 1 class、1 query 1 method』。判定: 条件 1〜4 すべて満たす（根拠: …）」と commit した後の返答に書く
 ```
 
 なぜ: 対を記録しておけば、user は差分を読まずに、何に任せたかを後から確かめられる。
