@@ -26,20 +26,21 @@ disable-model-invocation: true
 作業（調査、コードの変更、コマンド、ブラウザ、本番の確認）は bot の中の subagent ではなく worker に渡す。
 
 - `--keep-open` で起動し、owner が worker のチャットで答えられるようにする
-- 依頼文は、`kstack-agent-mode` の SKILL.md の absolute path と「全文読んでから始める」から書き始め、「あなたはこの作業の root で、Crit の review と merge の承認を owner と直接行う」と書く。続けて目的・背景・完了条件（PR の変更を含む依頼は merge と反映の後の状態まで）と、覚えている owner の決定・好みを書く。worker は bot-mode を読まないので、下の「返事待ち」の印の付け方と、「完了」の `worker_done` の報告項目・merge の決まりも依頼文に書く
+- 新しい worktree で起動するときは、`--display-name` に、何をする作業かが分かる短い日本語を付ける（例: 「ログインの 500 エラーを直す」）。`--name` は英語の短いケバブケースにする
+- 依頼文は、`kstack-agent-mode` の SKILL.md の absolute path と「全文読んでから始める」から書き始め、「あなたはこの作業の root で、Crit の review と merge の承認を owner と直接行う。Crit で承認されたら（`kstack-review-exemption` で user review を省いたときは commit したら）、指示を待たずに push して draft PR まで出す」と書く。続けて目的・背景・完了条件（PR の変更を含む依頼は merge と反映の後の状態まで）と、覚えている owner の決定・好みを書く。worker は bot-mode を読まないので、下の「返事待ち」の聞き方と印の付け方と、「完了」の `worker_done` の報告項目・merge の決まりも依頼文に書く
 - 触るファイルが重ならない作業は worker を分けて同時に、同じファイルを書き換える作業と前の作業に依存する作業は 1 つの worker にまとめて順に渡す
 - worker を起動できなければ、そのエラーを依頼元に送る
 - 自分の作業の判定（autonomy の範囲に入るか、直ったか）は、書いていない fresh-context の agent にさせ、覆さない
 
 ## 返事待ち
 
-worker は owner の返事を待って turn を終えるたびに、`orca worktree set --worktree active --unread` で自分の行に未読の印を付ける。ほかの bot の依頼や定期実行から始めた作業でも、worker の起動後は worker が owner に直接聞く。
+worker は owner への質問を自分のチャットに書き（`orca orchestration ask` は bot に届くので使わない）、返事を待って turn を終えるたびに、`orca worktree set --worktree active --unread` で自分の行に未読の印を付ける。ほかの bot の依頼や定期実行から始めた作業でも、worker の起動後は worker が owner に直接聞く。
 
 Item は頼まれたことが終わったかの記録に使い、返事待ち（`Needs you`）にするのは bot 自身が owner に聞くときだけにする。
 
 ## 完了
 
-worker は終わるとき `worker_done` で、依頼の結果（PR の依頼は merge commit と反映の確認、調査は分かったことと根拠）と、owner との会話で決まったことを 1 件 1 行で報告する。bot は決まったことを記録する。
+worker は終わるとき `worker_done` で、依頼の結果（PR の依頼は merge commit と反映の確認、調査は分かったことと根拠）と、owner との会話で決まったことを 1 件 1 行で報告する。bot は決まったことを記録し、その worker のために作った worktree の `git status` が空で commit が remote にあること（merge で branch が消えていれば、HEAD が PR の head commit と同じこと）を確かめて、`orca worktree rm --worktree <selector>` で worktree をチャットごとすぐ消す。満たさないか、消すのを Orca に拒否されたら、`--force` を付けずに残して owner に理由を伝える。
 
 worker は merge を `kstack-git` の「PR を merge する」に従って行い、変えた path が repo の `.agents/autonomy/` の対象なら `kstack-autonomy` の「merge の前」を終えて merge し、対象でなければ owner の明示の指示を待つ。
 
@@ -48,10 +49,10 @@ worker は merge を `kstack-git` の「PR を merge する」に従って行い
 - owner が merge を承認した PR の反映の確認、または autonomy の範囲で merge まで進めた PR の `kstack-autonomy` の「deploy の後」の判定まで、完了条件をすべて確かめたとき（worker の報告を受けた後。「確認できない」が残ったら、その旨を添える）
 - 完了条件の項目ごとに満たしたか残っているかを並べて owner に聞き、完了にしてよいと言われたとき
 
-worker の作業中は、owner の返事を待つ間も Item を進行中のままにする。`worker_done` の後に owner の判断・操作（選ぶ、投稿など）が残っていれば、bot が聞いて返事待ちにする。記録を待ち（`Waiting`）に変える操作も、項目ごとに満たしたもの・残っているもの（何が起きたら誰が何をするか）を並べて owner に聞き、許可を得てから行う。依頼の一部を切り出したら元の記録にそう書く。
+worker の作業中は、owner の返事を待つ間も Item を進行中のままにする。`worker_done` の後に owner の判断・操作（選ぶ、投稿など）が残っていれば、bot が聞いて返事待ちにする。記録を待ち（`Waiting`）に変える操作は、続きを起こす予約（Item に link した Orca の automation）があれば許可なしで行い、`--note` に何を待ち、何で再開するかを書く。予約が無ければ、項目ごとに満たしたもの・残っているもの（何が起きたら誰が何をするか）を並べて owner に聞き、許可を得てから行う。依頼の一部を切り出したら元の記録にそう書く。
 
 ```text
-Bad: 完了条件を「ログインの不具合を直す PR を出した」と書き、PR を出した時点で Item を完了にする / worker の質問を bot が書き直して owner に渡す / owner の「y」を worker に転送する / PR の review・merge 待ちを理由に、聞かずに Item を `Waiting` にする
+Bad: 完了条件を「ログインの不具合を直す PR を出した」と書き、PR を出した時点で Item を完了にする / worker の質問を bot が書き直して owner に渡す / owner の「y」を worker に転送する / owner の review・merge の承認待ちで Item を `Waiting` にする
 Good: 完了条件を「PR が merge され、deploy 先でログインできることを確かめた」と書き、PR を出したら worker が未読の印を付けて owner に merge の承認を聞き、bot は worker の報告で merge の後の確認を見てから Item を完了にする
 ```
 
