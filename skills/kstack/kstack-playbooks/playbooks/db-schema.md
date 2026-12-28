@@ -9,7 +9,7 @@
 3. migration を生成する。repo の script（`package.json` の scripts、mise の task）にある generate を使い、無ければ `drizzle-kit generate` を使う。生成された SQL と meta（snapshot・journal）は手で直さない。手順 4 で手書きの migration が要ると user と決めたときだけ、`kstack-kb-drizzle-orm` のとおり書く。完了条件: schema の変更が migration の SQL に出ている
 4. 生成された SQL を読む。DROP、テーブルの作り直し（SQLite の `__new_<table>` と `PRAGMA foreign_keys=OFF`）、既存の行が NOT NULL を満たさない変更があれば、`kstack-kb-drizzle-orm` のとおり、データのある環境に流す手順を user と決める。完了条件: 消える・作り直されるテーブルと列が無いか、流す手順に user の答えがある
 5. 確かめる。空の DB に全 migration を流すことと、schema を使う package のテストと型検査を、subagent に実行させる
-6. PR を出す。`kstack-git` の「PR の作り方」で出す（bot は「stack に積む」）。schema・migration の SQL・meta を同じ commit にする。PR の body に、各環境へ migration を流す手順と、手順 4 で決めたことを書く。migration を環境に流すのは、user の明示の指示があるときだけにする
+6. PR を出す。`kstack-git` の「PR の作り方」で出す。schema・migration の SQL・meta を同じ commit にする。PR の body に、各環境へ migration を流す手順と、手順 4 で決めたことを書く。migration を環境に流すのは、user の明示の指示があるときだけにする
 
 ```text
 Bad: NOT NULL の列を既定値なしで足し、生成された SQL を読まずに PR を出す

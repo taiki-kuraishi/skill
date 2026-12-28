@@ -9,7 +9,7 @@
 3. `.tf` を書く（`kstack-kb-terraform`）。resource の名前を変えるときは `moved` を書く。完了条件: `tflint` の指摘が 0 件で、`terraform fmt -check -recursive` が通る
 4. plan を取る。`terraform init` と `terraform plan` を実行する。plan は環境を変えないので、聞かずに実行する。完了条件: `Plan: N to add, M to change, K to destroy` の行が出ている
 5. plan を読む。destroy・replace が出たら、意図した変更か、データが消えないかを聞く。依頼に無い差分（手で変えた設定とのずれなど）が出たときも聞く。import や state の操作が要るときも、ここで止まって聞く。完了条件: destroy・replace・依頼に無い差分が 0 件か、それぞれに user の答えがある
-6. PR を出す。`kstack-git` の「PR の作り方」で出す（bot は「stack に積む」）。body の「確認方法」に、plan の件数と変わる resource の名前、実行した環境とコマンドを書く。plan の出力ファイルと一時的な tfvars は commit しない。apply は user の明示の指示があるときだけ行う
+6. PR を出す。`kstack-git` の「PR の作り方」で出す。body の「確認方法」に、plan の件数と変わる resource の名前、実行した環境とコマンドを書く。plan の出力ファイルと一時的な tfvars は commit しない。apply は user の明示の指示があるときだけ行う
 
 ```text
 Bad: plan に replace が出たが、依頼どおりの変更なので PR を出し、apply まで進める
