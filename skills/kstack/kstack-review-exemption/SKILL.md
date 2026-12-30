@@ -17,6 +17,8 @@ disable-model-invocation: true
 3. **判断が要る変更が無い** — 合意した目的・対象の範囲内で、mode の「既存パターンから外れる実装」に当たる変更と、user にしか決められない未決事項が無い。依頼にも使った playbook の手順にも無い文書（README.md・AGENTS.md・docs/）の変更も判断が要る変更に数え、`kstack-kb-readme`・`kstack-kb-agents-md` が「適用」でも外れる
 4. **UI が変わらない** — 見た目・操作が変わるフェーズは外れる。kstack SKILL はコードの書き方を決めるだけで、画面がどう見えるかは決めない
 
+対象の autonomy ファイル（`kstack-autonomy`）が「user が合意した文のとおりの変更」を merge まで進むとしているフェーズは、条件 1・3 の代わりに、変更がそのファイルの「進む」に入り「止まって聞く」に当たらないことを判定させる。subagent には、autonomy ファイルと合意の記録（直す場所・直す前の文・直した後の文）も渡す。条件 2・4 はそのまま満たす。省いた記録では、規約の代わりに合意の記録を差分と対にする。
+
 ```text
 Bad: kstack-kb-typescript の対象の .ts と、横断規約しか適用されず playbook の手順にも無い k8s の manifest を変えたフェーズで、user review を省く
 Good: .ts だけを変え、skill-review が kstack-kb-typescript・kstack-kb-testing を「適用」とし、指摘をすべて直したフェーズだけ省く
