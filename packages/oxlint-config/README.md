@@ -446,7 +446,7 @@ live review と、その後の変更で入った規約だけを載せる。設�
 | playbook に当たらない依頼か、playbook から外れて進めた作業を終えたら、最後の返答の前に kstack-playbook-proposal を読む                                                                                                                                                                                        | 表せない。agent の作業手順なので、コードの AST や整形からは判定できない                        |
 | 最初の返答に目的・背景・対象・完了条件・対象外と選んだ playbook か SKILL を書き、決められない項目と決まっていない判断だけ kstack-user-question で聞く。どの playbook にも当たらなければ一覧と最初のフェーズの設計を確かめてから実装する                                                                       | 表せない。agent の対話手順なので、コードの AST や整形からは判定できない                        |
 | review-exemption の判定がすべて「満たす」なら gate を開かず commit し、それ以外は kstack-review-request の gate を通す。UI が変わるフェーズは live review を先に回す                                                                                                                                          | 表せない。agent の作業手順なので、コードの AST や整形からは判定できない                        |
-| push・PR・merge は明示の指示か playbook の手順にあるときだけ行い（bot が起動した worker は、依頼文にあれば push と draft PR まで進める）、変えた path が `.agents/autonomy/` の対象なら merge は kstack-autonomy の「merge の前」に従う                                                                       | 表せない。Git の操作手順と判定の妥当性は意味の判断が要る                                       |
+| push・PR・merge は明示の指示か playbook の手順にあるときだけ行い（user が「bot が直す」を選んだ bot は、draft PR まで進める）、変えた path が `.agents/autonomy/` の対象なら merge は kstack-autonomy の「merge の前」に従う                                                                                  | 表せない。Git の操作手順と判定の妥当性は意味の判断が要る                                       |
 
 ### kstack-bot-mode
 
